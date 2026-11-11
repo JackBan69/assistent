@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+backups/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.user
+*.suo

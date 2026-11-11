@@ -1,0 +1,1096 @@
+<Window x:Class="Assistent.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Assistent"
+        Title="Assistent"
+        Width="760"
+        Height="520"
+        MinWidth="520"
+        MinHeight="340"
+        ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Opacity="0.94"
+        Topmost="True"
+        ShowInTaskbar="True">
+  <Border Background="#E61B222D"
+          BorderBrush="#667E91A8"
+          BorderThickness="1"
+          CornerRadius="12">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="56" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <Border Grid.Row="0"
+              BorderBrush="#20FFFFFF"
+              BorderThickness="0,0,0,1"
+              CornerRadius="11,11,0,0"
+              MouseLeftButtonDown="Header_MouseLeftButtonDown">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#F22B3749" Offset="0" />
+            <GradientStop Color="#E61E2937" Offset="1" />
+          </LinearGradientBrush>
+        </Border.Background>
+        <Grid Margin="15,0,10,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+
+          <StackPanel Grid.Column="0"
+                      Orientation="Horizontal"
+                      VerticalAlignment="Center">
+            <Border Width="32"
+                    Height="32"
+                    CornerRadius="11"
+                    Margin="0,0,9,0"
+                    BorderBrush="#66FFFFFF"
+                    BorderThickness="1">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                  <GradientStop Color="#FF7895FF" Offset="0" />
+                  <GradientStop Color="#FF48CFC0" Offset="1" />
+                </LinearGradientBrush>
+              </Border.Background>
+              <Border.Effect>
+                <DropShadowEffect Color="#FF668BFF"
+                                  BlurRadius="16"
+                                  ShadowDepth="0"
+                                  Opacity="0.32" />
+              </Border.Effect>
+              <TextBlock Text="A"
+                         Foreground="White"
+                         FontSize="18"
+                         FontWeight="Bold"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="Assistent"
+                         Foreground="#F5F7FC"
+                         FontSize="16"
+                         FontWeight="SemiBold" />
+            </StackPanel>
+          </StackPanel>
+
+          <Button x:Name="SettingsToggleButton"
+                  Grid.Column="1"
+                  Style="{StaticResource HeaderButtonStyle}"
+                  Content="&#xE713;"
+                  FontFamily="Segoe MDL2 Assets"
+                  FontSize="13"
+                  Width="30"
+                  Height="30"
+                  Padding="0"
+                  Margin="0,0,7,0"
+                  VerticalAlignment="Center"
+                  ToolTip="Настройки"
+                  AutomationProperties.Name="Настройки"
+                  Click="SettingsToggleButton_Click" />
+          <Button Grid.Column="2"
+                  Style="{StaticResource HeaderButtonStyle}"
+                  Content="&#xE8BB;"
+                  FontFamily="Segoe MDL2 Assets"
+                  Width="30"
+                  Height="30"
+                  Padding="0"
+                  Margin="0"
+                  FontSize="10"
+                  ToolTip="Закрыть (Ctrl+Alt+Q)"
+                  Click="CloseButton_Click" />
+        </Grid>
+      </Border>
+
+      <Grid x:Name="WorkspaceView" Grid.Row="1" Margin="15,12,15,13">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+          <StackPanel x:Name="EditActionsPanel"
+                      Orientation="Horizontal"
+                      Visibility="Collapsed">
+            <Button x:Name="AddDocumentButton"
+                    Style="{StaticResource WorkspaceActionButtonStyle}"
+                    Content="＋  Документ"
+                    ToolTip="Создать документ"
+                    Click="AddDocumentButton_Click" />
+            <Button x:Name="AddArticleButton"
+                    Style="{StaticResource WorkspaceActionButtonStyle}"
+                    Content="＋  Статья"
+                    ToolTip="Создать статью внутри выбранного документа"
+                    IsEnabled="False"
+                    Click="AddArticleButton_Click" />
+            <Button x:Name="MoveArticleUpButton"
+                    Style="{StaticResource WorkspaceActionButtonStyle}"
+                    Content="↑"
+                    Width="28"
+                    Height="28"
+                    Padding="0"
+                    FontSize="15"
+                    ToolTip="Переместить статью выше"
+                    IsEnabled="False"
+                    Click="MoveArticleUpButton_Click" />
+            <Button x:Name="MoveArticleDownButton"
+                    Style="{StaticResource WorkspaceActionButtonStyle}"
+                    Content="↓"
+                    Width="28"
+                    Height="28"
+                    Padding="0"
+                    FontSize="15"
+                    ToolTip="Переместить статью ниже"
+                    IsEnabled="False"
+                    Click="MoveArticleDownButton_Click" />
+          </StackPanel>
+          <StackPanel HorizontalAlignment="Right"
+                      Orientation="Horizontal"
+                      VerticalAlignment="Center">
+            <TextBlock x:Name="WorkspaceModeText"
+                       Text="Режим просмотра"
+                       Foreground="#9BA9BC"
+                       FontSize="10"
+                       VerticalAlignment="Center" />
+            <TextBlock x:Name="SaveStatusText"
+                       Text=""
+                       Foreground="#88BFAE"
+                       FontSize="10"
+                       VerticalAlignment="Center"
+                       Margin="9,0,0,0" />
+          </StackPanel>
+        </Grid>
+
+        <Border x:Name="QuickCopyBar"
+                Grid.Row="1"
+                Margin="0,6,0,0"
+                Padding="7,4"
+                Background="#66232C3A"
+                BorderBrush="#33495C"
+                BorderThickness="1"
+                CornerRadius="8"
+                Visibility="Collapsed">
+          <StackPanel>
+            <StackPanel x:Name="QuickCopyManagementActions"
+                        Orientation="Horizontal"
+                        Margin="0,0,0,4"
+                        Visibility="Collapsed">
+                <Button x:Name="ManageQuickCopyButton"
+                        Style="{StaticResource WorkspaceActionButtonStyle}"
+                        Content="⚙  Настроить"
+                        Padding="7,3"
+                        Margin="0,0,5,0"
+                        FontSize="10"
+                        ToolTip="Настроить быстрые кнопки в режиме редактирования"
+                        Visibility="Collapsed"
+                        Click="ManageQuickCopyButton_Click" />
+                <Button x:Name="AddQuickCopyButtonControl"
+                        Style="{StaticResource WorkspaceActionButtonStyle}"
+                        Content="＋  Кнопка"
+                        Padding="7,3"
+                        Margin="0"
+                        FontSize="10"
+                        ToolTip="Добавить кнопку быстрого копирования"
+                        Visibility="Collapsed"
+                        Click="AddQuickCopyButton_Click" />
+            </StackPanel>
+            <ItemsControl x:Name="QuickCopyButtonsPanel">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Content="{Binding Caption}"
+                          ToolTip="{Binding CopyText}"
+                          Padding="7,4"
+                          Margin="0,0,5,4"
+                          Click="QuickCopyButton_Click">
+                    <Button.ContentTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding}"
+                                   Foreground="#F3F6FB"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxWidth="300" />
+                      </DataTemplate>
+                    </Button.ContentTemplate>
+                    <Button.Style>
+                      <Style TargetType="Button" BasedOn="{StaticResource WorkspaceActionButtonStyle}">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding HasArticles}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Button.Style>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="0,6,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.05*" />
+            <ColumnDefinition Width="1.4*" />
+          </Grid.ColumnDefinitions>
+
+          <Border Grid.Column="0"
+                  Background="#7F151B24"
+                  BorderBrush="#39495C"
+                  BorderThickness="1"
+                  CornerRadius="10">
+            <Grid Grid.IsSharedSizeScope="True">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+
+              <Grid Grid.Row="0" Margin="7,7,7,4">
+                <TextBox x:Name="TreeFilterTextBox"
+                         Style="{StaticResource EditorTextBoxStyle}"
+                         Height="30"
+                         Padding="7,4"
+                         ToolTip="Фильтр по документам и статьям"
+                         AutomationProperties.Name="Быстрый фильтр дерева"
+                         TextChanged="TreeFilterTextBox_TextChanged" />
+                <TextBlock Text="Найти документ или статью"
+                           Margin="8,0,0,0"
+                           Foreground="#8291A5"
+                           FontSize="11"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Text, ElementName=TreeFilterTextBox}" Value="">
+                          <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+              </Grid>
+
+              <TreeView x:Name="ArticleTree"
+                        Grid.Row="1"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="6,4"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                        SelectedItemChanged="ArticleTree_SelectedItemChanged">
+                <TreeView.Resources>
+                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"
+                                 Color="#52658FCE" />
+                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}"
+                                 Color="#FFF5F7FC" />
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}"
+                                 Color="#3C4F72A8" />
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}"
+                                 Color="#FFF5F7FC" />
+                  <HierarchicalDataTemplate DataType="{x:Type local:ArticleNode}"
+                                            ItemsSource="{Binding Children}">
+                    <Grid MinHeight="30" Margin="0,0,0,0">
+                      <Border x:Name="DocumentTitleContainer"
+                              Padding="3,0"
+                              Visibility="Collapsed">
+                        <TextBlock x:Name="DocumentTitleText"
+                                   Text="{Binding Name}"
+                                   Foreground="#E7EDF6"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                      </Border>
+                      <Grid x:Name="ArticleInfoGrid" VerticalAlignment="Stretch">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleMainColumn" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleTypeColumn" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleStarsColumn" />
+                        </Grid.ColumnDefinitions>
+                        <Border Padding="3,0"
+                                MaxWidth="150">
+                          <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Name}"
+                                       Foreground="#F3F6FB"
+                                       FontSize="10"
+                                       FontWeight="SemiBold"
+                                       MaxWidth="54"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding DocumentShortName}"
+                                       Foreground="#AEBBCD"
+                                       FontSize="9"
+                                       Margin="3,0,3,0"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                          </Grid>
+                        </Border>
+                        <Border Grid.Column="1"
+                                BorderThickness="0">
+                          <Border x:Name="ArticleTypeBadge"
+                                  Background="#26374454"
+                                  BorderBrush="#334D6074"
+                                  BorderThickness="1"
+                                  CornerRadius="5"
+                                  Padding="3,1"
+                                  HorizontalAlignment="Left"
+                                  VerticalAlignment="Center">
+                            <Border.Style>
+                              <Style TargetType="Border">
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding ArticleType}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                  </DataTrigger>
+                                  <DataTrigger Binding="{Binding ArticleType}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding ArticleType}"
+                                       Foreground="#B8C8D9"
+                                       FontSize="8" />
+                          </Border>
+                        </Border>
+                        <Border Grid.Column="2"
+                                BorderThickness="0">
+                          <ItemsControl ItemsSource="{Binding TreeStars}"
+                                        Margin="3,0,0,0"
+                                        VerticalAlignment="Center">
+                          <ItemsControl.Style>
+                            <Style TargetType="ItemsControl">
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasTreeStars}" Value="False">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </ItemsControl.Style>
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                              <TextBlock Text="{Binding Symbol}"
+                                         FontFamily="Segoe UI Symbol"
+                                         FontSize="10">
+                                <TextBlock.Style>
+                                  <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="#8795A9" />
+                                    <Style.Triggers>
+                                      <DataTrigger Binding="{Binding IsFilled}" Value="True">
+                                        <Setter Property="Foreground" Value="#F2C96D" />
+                                      </DataTrigger>
+                                    </Style.Triggers>
+                                  </Style>
+                                </TextBlock.Style>
+                              </TextBlock>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </Border>
+                      </Grid>
+                    </Grid>
+                    <HierarchicalDataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding DocumentId}" Value="{x:Null}">
+                        <Setter TargetName="DocumentTitleContainer" Property="Visibility" Value="Visible" />
+                        <Setter TargetName="ArticleInfoGrid" Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </HierarchicalDataTemplate.Triggers>
+                  </HierarchicalDataTemplate>
+                  <Style TargetType="TreeViewItem">
+                  <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Foreground" Value="#E7EDF6" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="2,2" />
+                    <Setter Property="Margin" Value="0" />
+                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                  <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter Property="Background" Value="#1FFFFFFF" />
+                    </Trigger>
+                    <Trigger Property="IsSelected" Value="True">
+                      <Setter Property="Background" Value="#52658FCE" />
+                      <Setter Property="Foreground" Value="#FFF5F7FC" />
+                    </Trigger>
+                  </Style.Triggers>
+                  </Style>
+                </TreeView.Resources>
+              </TreeView>
+              <TextBlock x:Name="EmptyTreeText"
+                         Grid.Row="1"
+                         Text="Документов пока нет&#x0a;Добавьте первый документ кнопкой выше"
+                         Foreground="#8696A9"
+                         FontSize="11"
+                         TextAlignment="Center"
+                         TextWrapping="Wrap"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         IsHitTestVisible="False"
+                         Visibility="Collapsed" />
+            </Grid>
+          </Border>
+
+          <Border Grid.Column="1"
+                  Background="#7F151B24"
+                  BorderBrush="#39495C"
+                  BorderThickness="1"
+                  CornerRadius="10"
+                  Margin="9,0,0,0">
+            <Grid>
+              <Grid x:Name="ViewPanel" Margin="13">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                  <TextBlock x:Name="ViewTitleText"
+                             Text="Выберите запись"
+                             Foreground="#F3F6FB"
+                             FontSize="20"
+                             FontWeight="SemiBold"
+                             TextWrapping="NoWrap"
+                             TextTrimming="CharacterEllipsis" />
+                  <StackPanel x:Name="ViewMetadataPanel"
+                              Orientation="Horizontal"
+                              VerticalAlignment="Center"
+                              Margin="0,7,0,0"
+                              Visibility="Collapsed">
+                    <TextBlock x:Name="ViewArticleNumberText"
+                               Foreground="#F3F6FB"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               MaxWidth="180"
+                               VerticalAlignment="Center" />
+                    <Border x:Name="ViewArticleTypeBadge"
+                            Background="#26374454"
+                            BorderBrush="#334D6074"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="6,3"
+                            Margin="7,0,0,0"
+                            Visibility="Collapsed">
+                      <TextBlock x:Name="ViewTypeText"
+                                 Foreground="#B8C8D9"
+                                 FontSize="10" />
+                    </Border>
+                    <StackPanel x:Name="ViewStarsDisplay"
+                                Orientation="Horizontal"
+                                Margin="7,0,0,0"
+                                Visibility="Collapsed">
+                      <TextBlock x:Name="ViewStar1" Text="☆" FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#8795A9" />
+                      <TextBlock x:Name="ViewStar2" Text="☆" FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#8795A9" />
+                      <TextBlock x:Name="ViewStar3" Text="☆" FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#8795A9" />
+                      <TextBlock x:Name="ViewStar4" Text="☆" FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#8795A9" />
+                      <TextBlock x:Name="ViewStar5" Text="☆" FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#8795A9" />
+                    </StackPanel>
+                  </StackPanel>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                  <StackPanel>
+                    <TextBlock x:Name="ViewEmptyHint"
+                               Text="Выберите документ или статью слева, чтобы просмотреть содержимое."
+                               Foreground="#8795A9"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Visibility="Visible" />
+                    <StackPanel x:Name="ViewContentPanel" Visibility="Collapsed">
+                      <TextBlock Text="Содержимое"
+                                 Foreground="#B8C3D1"
+                                 FontSize="10"
+                                 Margin="0,0,0,6" />
+                      <TextBlock x:Name="ViewContentText"
+                                 Foreground="#E7EDF6"
+                                 FontSize="12"
+                                 TextWrapping="Wrap"
+                                 LineHeight="18" />
+                      <Border x:Name="ViewPunishmentPanel"
+                              Background="#332A3544"
+                              BorderBrush="#39495C"
+                              BorderThickness="1"
+                              CornerRadius="8"
+                              Padding="9"
+                              Margin="0,13,0,0"
+                              Visibility="Collapsed">
+                        <StackPanel>
+                          <TextBlock Text="Наказание"
+                                     Foreground="#B8C3D1"
+                                     FontSize="10"
+                                     Margin="0,0,0,4" />
+                          <TextBlock x:Name="ViewPunishmentText"
+                                     Foreground="#E7EDF6"
+                                     FontSize="12"
+                                     TextWrapping="Wrap"
+                                     LineHeight="17" />
+                        </StackPanel>
+                      </Border>
+                    </StackPanel>
+                  </StackPanel>
+                </ScrollViewer>
+              </Grid>
+
+              <Grid x:Name="EditPanel" Visibility="Collapsed">
+            <Grid Margin="13">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+
+              <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                <TextBlock x:Name="EditorHeading"
+                           Text="Редактор"
+                           Foreground="#F3F6FB"
+                           FontSize="17"
+                           FontWeight="SemiBold" />
+                <TextBlock x:Name="EditorHintText"
+                           Text="Выберите документ или статью в списке"
+                           Foreground="#9BA9BC"
+                           FontSize="10"
+                           TextWrapping="Wrap"
+                           Margin="0,3,0,0" />
+              </StackPanel>
+
+              <Grid Grid.Row="1">
+                <Grid x:Name="DocumentEditorPanel">
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="34" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="34" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Grid.Row="0"
+                             Text="Название документа"
+                             Foreground="#B8C3D1"
+                             FontSize="10"
+                             Margin="0,0,0,3" />
+                  <TextBox x:Name="NameTextBox"
+                           Grid.Row="1"
+                           Style="{StaticResource EditorTextBoxStyle}"
+                           IsEnabled="False"
+                           TextChanged="EditorTextBox_TextChanged" />
+                  <TextBlock Grid.Row="2"
+                             Text="Сокращённое название (необязательно)"
+                             Foreground="#B8C3D1"
+                             FontSize="10"
+                             Margin="0,9,0,3" />
+                  <TextBox x:Name="ShortNameTextBox"
+                           Grid.Row="3"
+                           Style="{StaticResource EditorTextBoxStyle}"
+                           IsEnabled="False"
+                           TextChanged="EditorTextBox_TextChanged" />
+                </Grid>
+
+                <ScrollViewer x:Name="ArticleEditorPanel"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Visibility="Collapsed">
+                  <StackPanel>
+                    <Grid Margin="0,0,0,9">
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="34" />
+                      </Grid.RowDefinitions>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.2*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="0.9*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="1.1*" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="Номер статьи"
+                                 Foreground="#B8C3D1"
+                                 FontSize="10"
+                                 Margin="0,0,0,3" />
+                      <TextBox x:Name="ArticleNumberTextBox"
+                               Grid.Row="1"
+                               Style="{StaticResource EditorTextBoxStyle}"
+                               IsEnabled="False"
+                               TextChanged="EditorTextBox_TextChanged" />
+                      <TextBlock Grid.Column="2"
+                                 Text="Тип статьи"
+                                 Foreground="#B8C3D1"
+                                 FontSize="10"
+                                 Margin="0,0,0,3" />
+                      <ComboBox x:Name="ArticleTypeComboBox"
+                                Grid.Row="1"
+                                Grid.Column="2"
+                                Style="{StaticResource EditorComboBoxStyle}"
+                                IsEnabled="False"
+                                SelectionChanged="ArticleField_Changed">
+                        <ComboBoxItem Content="Не указан" Tag="" />
+                        <ComboBoxItem Content="Р" Tag="Р" />
+                        <ComboBoxItem Content="Ф" Tag="Ф" />
+                        <ComboBoxItem Content="Р/Ф" Tag="Р/Ф" />
+                      </ComboBox>
+                      <TextBlock Grid.Column="4"
+                                 Text="Звёзды"
+                                 Foreground="#B8C3D1"
+                                 FontSize="10"
+                                 Margin="0,0,0,3" />
+                      <StackPanel x:Name="StarsPanel"
+                                  Grid.Row="1"
+                                  Grid.Column="4"
+                                  Orientation="Horizontal"
+                                  VerticalAlignment="Center"
+                                  IsEnabled="False"
+                                  ToolTip="Нажмите звезду, чтобы задать оценку. Повторное нажатие очистит её.">
+                        <Button Style="{StaticResource StarRatingButtonStyle}" Width="20" Tag="1" Content="☆" ToolTip="1 из 5" Click="StarButton_Click" />
+                        <Button Style="{StaticResource StarRatingButtonStyle}" Width="20" Tag="2" Content="☆" ToolTip="2 из 5" Click="StarButton_Click" />
+                        <Button Style="{StaticResource StarRatingButtonStyle}" Width="20" Tag="3" Content="☆" ToolTip="3 из 5" Click="StarButton_Click" />
+                        <Button Style="{StaticResource StarRatingButtonStyle}" Width="20" Tag="4" Content="☆" ToolTip="4 из 5" Click="StarButton_Click" />
+                        <Button Style="{StaticResource StarRatingButtonStyle}" Width="20" Tag="5" Content="☆" ToolTip="5 из 5" Click="StarButton_Click" />
+                      </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Содержимое статьи"
+                               Foreground="#B8C3D1"
+                               FontSize="10"
+                               Margin="0,9,0,3" />
+                    <TextBox x:Name="ArticleBodyTextBox"
+                             Style="{StaticResource EditorTextBoxStyle}"
+                             IsEnabled="False"
+                             Height="92"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Disabled"
+                             TextChanged="EditorTextBox_TextChanged" />
+
+                    <TextBlock Text="Наказание"
+                               Foreground="#B8C3D1"
+                               FontSize="10"
+                               Margin="0,9,0,3" />
+                    <TextBox x:Name="PunishmentTextBox"
+                             Style="{StaticResource EditorTextBoxStyle}"
+                             IsEnabled="False"
+                             Height="56"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Disabled"
+                             TextChanged="EditorTextBox_TextChanged" />
+                  </StackPanel>
+                </ScrollViewer>
+              </Grid>
+
+              <Grid Grid.Row="2" Margin="0,9,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="EditorSaveStatusText"
+                           Foreground="#88BFAE"
+                           FontSize="10"
+                           VerticalAlignment="Center" />
+                <Button x:Name="DeleteButton"
+                        Grid.Column="1"
+                        Style="{StaticResource DangerButtonStyle}"
+                        Content="Удалить"
+                        IsEnabled="False"
+                        Click="DeleteButton_Click" />
+                <Button x:Name="SaveButton"
+                        Grid.Column="2"
+                        Style="{StaticResource WorkspaceActionButtonStyle}"
+                        Content="Сохранить"
+                        IsEnabled="False"
+                        Margin="0"
+                        HorizontalAlignment="Right"
+                        Click="SaveButton_Click" />
+              </Grid>
+            </Grid>
+              </Grid>
+
+              <Grid x:Name="QuickCopyEditorPanel"
+                    Margin="13"
+                    Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Настройка быстрого копирования"
+                               Foreground="#F3F6FB"
+                               FontSize="16"
+                               FontWeight="SemiBold" />
+                    <TextBlock Text="Выберите кнопку и отметьте статьи для копирования"
+                               Foreground="#9BA9BC"
+                               FontSize="10"
+                               TextWrapping="Wrap"
+                               Margin="0,3,8,0" />
+                  </StackPanel>
+                  <Button Grid.Column="1"
+                          Style="{StaticResource HeaderButtonStyle}"
+                          Content="&#xE8BB;"
+                          FontFamily="Segoe MDL2 Assets"
+                          Width="28"
+                          Height="28"
+                          Padding="0"
+                          FontSize="10"
+                          ToolTip="Вернуться к редактору записи"
+                          AutomationProperties.Name="Закрыть настройку быстрого копирования"
+                          Click="CloseQuickCopyEditorButton_Click" />
+                </Grid>
+
+                <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                  <TextBlock Text="Кнопки"
+                             Foreground="#B8C3D1"
+                             FontSize="10"
+                             Margin="0,0,0,4" />
+                  <ItemsControl x:Name="QuickCopyButtonSelector">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Content="{Binding Caption}"
+                                ToolTip="{Binding Caption}"
+                                Padding="7,4"
+                                Margin="0,0,5,4"
+                                Click="QuickCopySelectorButton_Click">
+                          <Button.ContentTemplate>
+                            <DataTemplate>
+                              <TextBlock Text="{Binding}"
+                                         Foreground="#F3F6FB"
+                                         TextTrimming="CharacterEllipsis"
+                                         MaxWidth="135" />
+                            </DataTemplate>
+                          </Button.ContentTemplate>
+                          <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource WorkspaceActionButtonStyle}">
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSelectedForEditing}" Value="True">
+                                  <Setter Property="Background" Value="#3D526D91" />
+                                  <Setter Property="BorderBrush" Value="#8AA7D2" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </Button.Style>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+
+                <Grid Grid.Row="2" Margin="0,0,0,7">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock x:Name="QuickCopySelectedButtonText"
+                             Text="Выберите кнопку"
+                             Foreground="#E7EDF6"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" />
+                  <Button x:Name="DeleteQuickCopyButtonControl"
+                          Grid.Column="1"
+                          Style="{StaticResource DangerButtonStyle}"
+                          Content="Удалить кнопку"
+                          IsEnabled="False"
+                          Click="DeleteQuickCopyButton_Click" />
+                </Grid>
+
+                <TextBox x:Name="QuickCopyArticleFilterTextBox"
+                         Grid.Row="3"
+                         Style="{StaticResource EditorTextBoxStyle}"
+                         Height="30"
+                         Padding="7,4"
+                         ToolTip="Фильтр по номеру статьи и названию документа"
+                         AutomationProperties.Name="Фильтр статей для быстрого копирования"
+                         TextChanged="QuickCopyArticleFilterTextBox_TextChanged" />
+
+                <Grid Grid.Row="4" Margin="0,7,0,0">
+                  <Border x:Name="QuickCopyArticlesListBorder"
+                          Background="#44141B26"
+                          BorderBrush="#405064"
+                          BorderThickness="1"
+                          CornerRadius="6"
+                          Padding="6">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                      <ItemsControl x:Name="QuickCopyEditorArticlesList">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <CheckBox Content="{Binding Caption}"
+                                      IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      Foreground="#E7EDF6"
+                                      FontSize="11"
+                                      Margin="1,3"
+                                      ToolTip="{Binding Caption}" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Border>
+                  <TextBlock x:Name="QuickCopyEditorHintText"
+                             Text="Выберите кнопку выше, чтобы настроить её состав."
+                             Foreground="#8795A9"
+                             FontSize="11"
+                             TextWrapping="Wrap"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             TextAlignment="Center"
+                             Margin="12"
+                             IsHitTestVisible="False" />
+                </Grid>
+              </Grid>
+            </Grid>
+          </Border>
+        </Grid>
+      </Grid>
+
+      <Border x:Name="SettingsPanel"
+              Grid.Row="1"
+              Visibility="Collapsed"
+              Background="#0DFFFFFF">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="22,18,22,19">
+            <TextBlock Text="Настройки"
+                       Foreground="#F3F6FB"
+                       FontSize="22"
+                       FontWeight="SemiBold" />
+            <TextBlock Text="Управление окном и его внешним видом"
+                       Foreground="#9BA9BC"
+                       FontSize="12"
+                       Margin="0,3,0,0" />
+
+            <Border Background="#B91B222D"
+                    BorderBrush="#39495C"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="13"
+                    Margin="0,15,0,0">
+              <StackPanel>
+                <TextBlock Text="Режим работы"
+                           Foreground="#DDE5EF"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,9" />
+                <RadioButton x:Name="ViewModeRadio"
+                             Content="Просмотр"
+                             GroupName="WorkspaceMode"
+                             Foreground="#F3F6FB"
+                             FontSize="12"
+                             Checked="ModeRadioButton_Checked" />
+                <TextBlock Text="Читать документы и статьи без полей редактирования"
+                           Foreground="#9BA9BC"
+                           FontSize="10"
+                           Margin="16,1,0,7" />
+                <RadioButton x:Name="EditModeRadio"
+                             Content="Редактирование"
+                             GroupName="WorkspaceMode"
+                             Foreground="#F3F6FB"
+                             FontSize="12"
+                             Checked="ModeRadioButton_Checked" />
+                <TextBlock Text="Создавать и изменять документы и статьи"
+                           Foreground="#9BA9BC"
+                           FontSize="10"
+                           Margin="16,1,0,0" />
+              </StackPanel>
+            </Border>
+
+            <Border Background="#B91B222D"
+                    BorderBrush="#39495C"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="13"
+                    Margin="0,15,0,0">
+              <StackPanel>
+                <TextBlock Text="Поведение окна"
+                           Foreground="#DDE5EF"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,10" />
+
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Поверх других окон"
+                               Foreground="#F3F6FB"
+                               FontSize="13" />
+                    <TextBlock Text="Оставлять Assistent видимым над открытыми окнами"
+                               Foreground="#9BA9BC"
+                               FontSize="11"
+                               Margin="0,3,9,0" />
+                  </StackPanel>
+                  <CheckBox x:Name="TopmostCheckBox"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            ToolTip="Горячая клавиша: Ctrl+Alt+T"
+                            Checked="WindowSetting_Changed"
+                            Unchecked="WindowSetting_Changed" />
+                </Grid>
+
+                <Border Height="1" Background="#33445568" Margin="0,0,0,10" />
+
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Пропускать щелчки мыши"
+                               Foreground="#F3F6FB"
+                               FontSize="13" />
+                    <TextBlock Text="Клики проходят сквозь окно к приложению под ним"
+                               Foreground="#9BA9BC"
+                               FontSize="11"
+                               Margin="0,3,9,0" />
+                  </StackPanel>
+                  <CheckBox x:Name="ClickThroughCheckBox"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            ToolTip="Горячая клавиша: Ctrl+Alt+I"
+                            Checked="WindowSetting_Changed"
+                            Unchecked="WindowSetting_Changed" />
+                </Grid>
+
+                <Border Height="1" Background="#33445568" Margin="0,0,0,10" />
+
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Прозрачность"
+                               Foreground="#F3F6FB"
+                               FontSize="13" />
+                    <TextBlock Text="Настройте, насколько заметным будет окно"
+                               Foreground="#9BA9BC"
+                               FontSize="11"
+                               Margin="0,3,9,0" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1"
+                              Orientation="Horizontal"
+                              VerticalAlignment="Center">
+                    <Slider x:Name="OpacitySlider"
+                            Width="130"
+                            Minimum="35"
+                            Maximum="100"
+                            Value="94"
+                            VerticalAlignment="Center"
+                            ValueChanged="OpacitySlider_ValueChanged" />
+                    <TextBlock x:Name="OpacityValueText"
+                               Text="94%"
+                               Foreground="#DDE5EF"
+                               FontSize="11"
+                               Width="38"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Margin="7,0,0,0" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Background="#80232C3A"
+                    BorderBrush="#39495C"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="13"
+                    Margin="0,10,0,0">
+              <StackPanel>
+                <TextBlock Text="Горячие клавиши"
+                           Foreground="#DDE5EF"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,9" />
+                <TextBlock Foreground="#B8C3D1" FontSize="11" LineHeight="18">
+                  <Run Text="Ctrl+Alt+T" Foreground="#F3F6FB" />
+                  <Run Text="  Поверх других окон&#x0a;" />
+                  <Run Text="Ctrl+Alt+I" Foreground="#F3F6FB" />
+                  <Run Text="  Переключить сквозные щелчки&#x0a;" />
+                  <Run Text="Ctrl+Alt+P" Foreground="#F3F6FB" />
+                  <Run Text="  Переключить прозрачность&#x0a;" />
+                  <Run Text="Ctrl+Alt+Q" Foreground="#F3F6FB" />
+                  <Run Text="  Закрыть приложение" />
+                </TextBlock>
+                <TextBlock Text="Если включён сквозной ввод, нажмите Ctrl+Alt+I, чтобы вернуть управление мышью."
+                           Foreground="#88BFAE"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Margin="0,9,0,0" />
+                <TextBlock x:Name="HotkeyStatusText"
+                           Foreground="#D8A77E"
+                           FontSize="10"
+                           TextWrapping="Wrap"
+                           Margin="0,6,0,0"
+                           Visibility="Collapsed" />
+              </StackPanel>
+            </Border>
+
+            <Border Background="#80232C3A"
+                    BorderBrush="#39495C"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="13"
+                    Margin="0,10,0,0">
+              <StackPanel>
+                <TextBlock Text="Данные"
+                           Foreground="#DDE5EF"
+                           FontSize="13"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="Экспортируйте документы и статьи или добавьте их из JSON. Импорт создаёт новые записи и сохраняет существующие."
+                           Foreground="#9BA9BC"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Margin="0,4,0,9" />
+                <StackPanel Orientation="Horizontal">
+                  <Button Content="Экспортировать JSON…"
+                          Style="{StaticResource WorkspaceActionButtonStyle}"
+                          Click="ExportDatabaseButton_Click" />
+                  <Button x:Name="ImportDatabaseButton"
+                          Content="Импортировать JSON…"
+                          Margin="8,0,0,0"
+                          Style="{StaticResource WorkspaceActionButtonStyle}"
+                          Click="ImportDatabaseButton_Click" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Border>
+</Window>
