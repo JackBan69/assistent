@@ -4,7 +4,7 @@ WPF-приложение для Windows с прозрачным окном, до
 
 ## Запуск
 
-Требуется .NET 9 SDK и Windows Desktop Runtime. Из папки проекта выполните:
+Требуется .NET 10 SDK и Windows Desktop Runtime 10. Из папки проекта выполните:
 
 ```powershell
 dotnet run

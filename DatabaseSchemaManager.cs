@@ -1,0 +1,210 @@
+using System.Globalization;
+using Microsoft.Data.Sqlite;
+
+namespace Assistent;
+
+internal sealed class DatabaseSchemaManager
+{
+    private readonly string _connectionString;
+
+    public DatabaseSchemaManager(string connectionString)
+    {
+        _connectionString = connectionString;
+    }
+
+    public void Initialize()
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            CREATE TABLE IF NOT EXISTS Documents (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Title TEXT NOT NULL,
+                ShortTitle TEXT NOT NULL DEFAULT '',
+                CreatedUtc TEXT NOT NULL,
+                UpdatedUtc TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS Articles (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                DocumentId INTEGER NOT NULL,
+                Title TEXT NOT NULL DEFAULT '',
+                ArticleNumber TEXT NOT NULL DEFAULT '',
+                ArticleType TEXT NULL,
+                Stars INTEGER NULL CHECK (Stars >= 1 AND Stars <= 5),
+                SortOrder INTEGER NOT NULL DEFAULT 0,
+                Body TEXT NOT NULL DEFAULT '',
+                Punishment TEXT NULL,
+                CreatedUtc TEXT NOT NULL,
+                UpdatedUtc TEXT NOT NULL,
+                FOREIGN KEY (DocumentId) REFERENCES Documents(Id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS IX_Articles_DocumentId ON Articles(DocumentId);
+
+            CREATE TABLE IF NOT EXISTS QuickCopyButtons (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                SortOrder INTEGER NOT NULL DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS QuickCopyButtonArticles (
+                ButtonId INTEGER NOT NULL,
+                ArticleId INTEGER NOT NULL,
+                SortOrder INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (ButtonId, ArticleId),
+                FOREIGN KEY (ButtonId) REFERENCES QuickCopyButtons(Id) ON DELETE CASCADE,
+                FOREIGN KEY (ArticleId) REFERENCES Articles(Id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS IX_QuickCopyButtonArticles_ArticleId ON QuickCopyButtonArticles(ArticleId);
+
+            CREATE TABLE IF NOT EXISTS AppSettings (
+                Id INTEGER PRIMARY KEY CHECK (Id = 1),
+                AlwaysOnTop INTEGER NOT NULL DEFAULT 1,
+                ClickThrough INTEGER NOT NULL DEFAULT 0,
+                Opacity REAL NOT NULL DEFAULT 0.94,
+                EditMode INTEGER NOT NULL DEFAULT 0
+            );
+            """;
+        command.ExecuteNonQuery();
+
+        EnsureDocumentColumn(connection, "ShortTitle", "TEXT NOT NULL DEFAULT ''");
+
+        if (EnsureArticleColumn(connection, "ArticleNumber", "TEXT NOT NULL DEFAULT ''"))
+        {
+            using var migrateNumbers = connection.CreateCommand();
+            migrateNumbers.CommandText = "UPDATE Articles SET ArticleNumber = Title WHERE ArticleNumber = '';";
+            migrateNumbers.ExecuteNonQuery();
+        }
+
+        EnsureArticleColumn(connection, "ArticleType", "TEXT NULL");
+        EnsureArticleColumn(connection, "Stars", "INTEGER NULL CHECK (Stars >= 1 AND Stars <= 5)");
+        EnsureArticleColumn(connection, "Punishment", "TEXT NULL");
+        if (EnsureArticleColumn(connection, "SortOrder", "INTEGER NOT NULL DEFAULT 0"))
+        {
+            using var migrateOrder = connection.CreateCommand();
+            migrateOrder.CommandText = """
+                UPDATE Articles
+                SET SortOrder = (
+                    SELECT COUNT(*)
+                    FROM Articles AS earlier
+                    WHERE earlier.DocumentId = Articles.DocumentId
+                      AND earlier.Id < Articles.Id);
+                """;
+            migrateOrder.ExecuteNonQuery();
+        }
+
+        MigrateLegacyQuickCopyArticles(connection);
+    }
+
+    private static void MigrateLegacyQuickCopyArticles(SqliteConnection connection)
+    {
+        using (var check = connection.CreateCommand())
+        {
+            check.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'QuickCopyArticles';";
+            if (check.ExecuteScalar() is null)
+            {
+                return;
+            }
+        }
+
+        var legacyArticleIds = new List<long>();
+        using (var read = connection.CreateCommand())
+        {
+            read.CommandText = "SELECT ArticleId FROM QuickCopyArticles ORDER BY ArticleId;";
+            using var reader = read.ExecuteReader();
+            while (reader.Read())
+            {
+                legacyArticleIds.Add(reader.GetInt64(0));
+            }
+        }
+
+        using var transaction = connection.BeginTransaction();
+        var nextSortOrder = 0;
+        using (var sort = connection.CreateCommand())
+        {
+            sort.Transaction = transaction;
+            sort.CommandText = "SELECT COALESCE(MAX(SortOrder) + 1, 0) FROM QuickCopyButtons;";
+            nextSortOrder = Convert.ToInt32(sort.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+
+        foreach (var articleId in legacyArticleIds)
+        {
+            using var addButton = connection.CreateCommand();
+            addButton.Transaction = transaction;
+            addButton.CommandText = "INSERT INTO QuickCopyButtons (SortOrder) VALUES ($sortOrder);";
+            addButton.Parameters.AddWithValue("$sortOrder", nextSortOrder++);
+            addButton.ExecuteNonQuery();
+
+            using var getButtonId = connection.CreateCommand();
+            getButtonId.Transaction = transaction;
+            getButtonId.CommandText = "SELECT last_insert_rowid();";
+            var buttonId = Convert.ToInt64(getButtonId.ExecuteScalar(), CultureInfo.InvariantCulture);
+
+            using var addArticle = connection.CreateCommand();
+            addArticle.Transaction = transaction;
+            addArticle.CommandText = "INSERT INTO QuickCopyButtonArticles (ButtonId, ArticleId, SortOrder) VALUES ($buttonId, $articleId, 0);";
+            addArticle.Parameters.AddWithValue("$buttonId", buttonId);
+            addArticle.Parameters.AddWithValue("$articleId", articleId);
+            addArticle.ExecuteNonQuery();
+        }
+
+        using (var dropLegacy = connection.CreateCommand())
+        {
+            dropLegacy.Transaction = transaction;
+            dropLegacy.CommandText = "DROP TABLE QuickCopyArticles;";
+            dropLegacy.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    private static bool EnsureDocumentColumn(SqliteConnection connection, string columnName, string definition)
+    {
+        using (var check = connection.CreateCommand())
+        {
+            check.CommandText = "PRAGMA table_info(Documents);";
+            using var reader = check.ExecuteReader();
+            while (reader.Read())
+            {
+                if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+        }
+
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE Documents ADD COLUMN {columnName} {definition};";
+        alter.ExecuteNonQuery();
+        return true;
+    }
+
+    private static bool EnsureArticleColumn(SqliteConnection connection, string columnName, string definition)
+    {
+        using (var check = connection.CreateCommand())
+        {
+            check.CommandText = "PRAGMA table_info(Articles);";
+            using var reader = check.ExecuteReader();
+            while (reader.Read())
+            {
+                if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+        }
+
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE Articles ADD COLUMN {columnName} {definition};";
+        alter.ExecuteNonQuery();
+        return true;
+    }
+
+    private SqliteConnection OpenConnection()
+    {
+        var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        return connection;
+    }
+}

@@ -6,9 +6,9 @@
 
 `Assistent` — настольное приложение Windows на WPF. Проект находится в `C:\Users\jack\Documents\ChatGPT\assistent`.
 
-- Целевая платформа: `net9.0-windows`, WPF.
-- SQLite-провайдер: `Microsoft.Data.Sqlite` 9.0.22.
-- Запуск из папки проекта: `dotnet run` (нужны .NET 9 SDK и Windows Desktop Runtime).
+- Целевая платформа: `net10.0-windows`, WPF.
+- SQLite-провайдер: `Microsoft.Data.Sqlite` 10.0.14.
+- Запуск из папки проекта: `dotnet run` (нужны .NET 10 SDK и Windows Desktop Runtime 10).
 - Локальная БД: `%LOCALAPPDATA%\Assistent\assistent.db`.
 - Для сборки, не затрагивающей запущенный экземпляр приложения, задавать отдельный `OutputPath`, например `dotnet build Assistent.csproj --no-restore -p:OutputPath=bin\HandoffCheck\`.
 

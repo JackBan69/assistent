@@ -1,12 +1,10 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Win32;
 
@@ -14,31 +12,13 @@ namespace Assistent;
 
 public partial class MainWindow : Window
 {
-    private const int GwlExStyle = -20;
-    private const int WsExTransparent = 0x00000020;
-    private const int WmHotkey = 0x0312;
-    private const uint SwpNoSize = 0x0001;
-    private const uint SwpNoMove = 0x0002;
-    private const uint SwpNoZOrder = 0x0004;
-    private const uint SwpFrameChanged = 0x0020;
-    private const uint ModAlt = 0x0001;
-    private const uint ModControl = 0x0002;
-    private const uint ModNoRepeat = 0x4000;
-
-    private const int HotkeyTopmost = 1;
-    private const int HotkeyClickThrough = 2;
-    private const int HotkeyOpacity = 3;
-    private const int HotkeyClose = 4;
-
     private readonly ContentRepository _repository;
+    private readonly GlobalHotkeyManager _globalHotkeyManager = new();
     private readonly ObservableCollection<ArticleNode> _treeNodes = [];
     private readonly ObservableCollection<QuickCopyButton> _quickCopyButtons = [];
-    private readonly List<string> _unavailableHotkeys = [];
     private ICollectionView? _documentsView;
     private ICollectionView? _quickCopyArticlesView;
     private AppSettings _appSettings = AppSettings.Default;
-    private IntPtr _windowHandle;
-    private HwndSource? _windowSource;
     private ArticleNode? _selectedNode;
     private QuickCopyButton? _selectedQuickCopyButton;
     private bool _isClickThrough;
@@ -57,6 +37,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        _globalHotkeyManager.HotkeyPressed += GlobalHotkeyManager_HotkeyPressed;
         _repository = new ContentRepository();
         _appSettings = _repository.LoadSettings();
         _isEditMode = _appSettings.EditMode;
@@ -88,19 +69,13 @@ public partial class MainWindow : Window
         SetEditorNode(null);
 
         SourceInitialized += Window_SourceInitialized;
+        Closing += Window_Closing;
         Closed += Window_Closed;
     }
 
     private void Window_SourceInitialized(object? sender, EventArgs e)
     {
-        _windowHandle = new WindowInteropHelper(this).Handle;
-        _windowSource = HwndSource.FromHwnd(_windowHandle);
-        _windowSource?.AddHook(WindowProcedure);
-
-        RegisterHotkey(HotkeyTopmost, 'T');
-        RegisterHotkey(HotkeyClickThrough, 'I');
-        RegisterHotkey(HotkeyOpacity, 'P');
-        RegisterHotkey(HotkeyClose, 'Q');
+        _globalHotkeyManager.Initialize(this);
         SetClickThrough(_appSettings.ClickThrough, persist: false);
         UpdateSettingsControls();
         UpdateHotkeyStatus();
@@ -108,52 +83,34 @@ public partial class MainWindow : Window
 
     private void Window_Closed(object? sender, EventArgs e)
     {
-        if (_windowHandle != IntPtr.Zero)
-        {
-            UnregisterHotKey(_windowHandle, HotkeyTopmost);
-            UnregisterHotKey(_windowHandle, HotkeyClickThrough);
-            UnregisterHotKey(_windowHandle, HotkeyOpacity);
-            UnregisterHotKey(_windowHandle, HotkeyClose);
-        }
-
-        _windowSource?.RemoveHook(WindowProcedure);
+        _globalHotkeyManager.Dispose();
     }
 
-    private void RegisterHotkey(int id, char key)
+    private void Window_Closing(object? sender, CancelEventArgs e)
     {
-        if (!RegisterHotKey(_windowHandle, id, ModControl | ModAlt | ModNoRepeat, (uint)key))
+        if (!TryLeaveCurrentNode())
         {
-            _unavailableHotkeys.Add($"Ctrl+Alt+{key}");
+            e.Cancel = true;
         }
     }
 
-    private IntPtr WindowProcedure(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private void GlobalHotkeyManager_HotkeyPressed(GlobalHotkeyAction action)
     {
-        if (message != WmHotkey)
+        switch (action)
         {
-            return IntPtr.Zero;
-        }
-
-        switch (wParam.ToInt32())
-        {
-            case HotkeyTopmost:
+            case GlobalHotkeyAction.Topmost:
                 SetTopmost(!Topmost);
                 break;
-            case HotkeyClickThrough:
+            case GlobalHotkeyAction.ClickThrough:
                 SetClickThrough(!_isClickThrough);
                 break;
-            case HotkeyOpacity:
+            case GlobalHotkeyAction.Opacity:
                 ToggleOpacity();
                 break;
-            case HotkeyClose:
+            case GlobalHotkeyAction.Close:
                 Close();
                 break;
-            default:
-                return IntPtr.Zero;
         }
-
-        handled = true;
-        return IntPtr.Zero;
     }
 
     private void SettingsToggleButton_Click(object sender, RoutedEventArgs e)
@@ -1391,22 +1348,7 @@ public partial class MainWindow : Window
     private void SetClickThrough(bool value, bool persist = true)
     {
         _isClickThrough = value;
-        if (_windowHandle != IntPtr.Zero)
-        {
-            var extendedStyle = GetWindowLongPtr(_windowHandle, GwlExStyle).ToInt64();
-            if (value)
-            {
-                extendedStyle |= WsExTransparent;
-            }
-            else
-            {
-                extendedStyle &= ~((long)WsExTransparent);
-            }
-
-            SetWindowLongPtr(_windowHandle, GwlExStyle, new IntPtr(extendedStyle));
-            SetWindowPos(_windowHandle, IntPtr.Zero, 0, 0, 0, 0,
-                SwpNoMove | SwpNoSize | SwpNoZOrder | SwpFrameChanged);
-        }
+        _globalHotkeyManager.SetClickThrough(value);
 
         UpdateSettingsControls();
         if (persist)
@@ -1428,45 +1370,11 @@ public partial class MainWindow : Window
 
     private void UpdateHotkeyStatus()
     {
-        if (_unavailableHotkeys.Count > 0)
+        var unavailableHotkeys = _globalHotkeyManager.UnavailableHotkeys;
+        if (unavailableHotkeys.Count > 0)
         {
-            HotkeyStatusText.Text = $"Недоступны сочетания: {string.Join(", ", _unavailableHotkeys)}";
+            HotkeyStatusText.Text = $"Недоступны сочетания: {string.Join(", ", unavailableHotkeys)}";
             HotkeyStatusText.Visibility = Visibility.Visible;
         }
     }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint virtualKey);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
-
-    private static IntPtr GetWindowLongPtr(IntPtr hWnd, int index) =>
-        IntPtr.Size == 8
-            ? GetWindowLongPtr64(hWnd, index)
-            : new IntPtr(GetWindowLong32(hWnd, index));
-
-    private static IntPtr SetWindowLongPtr(IntPtr hWnd, int index, IntPtr newValue) =>
-        IntPtr.Size == 8
-            ? SetWindowLongPtr64(hWnd, index, newValue)
-            : new IntPtr(SetWindowLong32(hWnd, index, newValue.ToInt32()));
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
-    private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int index);
-
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
-    private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int index, IntPtr newValue);
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
-    private static extern int GetWindowLong32(IntPtr hWnd, int index);
-
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
-    private static extern int SetWindowLong32(IntPtr hWnd, int index, int newValue);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter,
-        int x, int y, int width, int height, uint flags);
 }
