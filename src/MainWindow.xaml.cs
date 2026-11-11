@@ -41,6 +41,8 @@ public partial class MainWindow : Window
         _repository = new ContentRepository();
         _appSettings = _repository.LoadSettings();
         _isEditMode = _appSettings.EditMode;
+        Width = _appSettings.WindowWidth;
+        Height = _appSettings.WindowHeight;
         Topmost = _appSettings.AlwaysOnTop;
         Opacity = Math.Clamp(_appSettings.Opacity, 0.35, 1.0);
         _lastOpacity = Opacity > 0.8 ? Opacity : 0.94;
@@ -91,7 +93,10 @@ public partial class MainWindow : Window
         if (!TryLeaveCurrentNode())
         {
             e.Cancel = true;
+            return;
         }
+
+        SaveAppSettings();
     }
 
     private void GlobalHotkeyManager_HotkeyPressed(GlobalHotkeyAction action)
@@ -474,7 +479,9 @@ public partial class MainWindow : Window
             AlwaysOnTop: Topmost,
             ClickThrough: _isClickThrough,
             Opacity: Math.Clamp(Opacity, 0.35, 1.0),
-            EditMode: _isEditMode);
+            EditMode: _isEditMode,
+            WindowWidth: GetWindowWidthForSettings(),
+            WindowHeight: GetWindowHeightForSettings());
 
         try
         {
@@ -484,6 +491,18 @@ public partial class MainWindow : Window
         {
             ShowDatabaseError(exception);
         }
+    }
+
+    private double GetWindowWidthForSettings()
+    {
+        var width = WindowState == WindowState.Normal ? ActualWidth : RestoreBounds.Width;
+        return double.IsFinite(width) && width >= MinWidth ? width : Width;
+    }
+
+    private double GetWindowHeightForSettings()
+    {
+        var height = WindowState == WindowState.Normal ? ActualHeight : RestoreBounds.Height;
+        return double.IsFinite(height) && height >= MinHeight ? height : Height;
     }
 
     private void ExportDatabaseButton_Click(object sender, RoutedEventArgs e)

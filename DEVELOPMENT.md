@@ -22,6 +22,8 @@ dotnet run --project src\Assistent.csproj
 dotnet build src\Assistent.csproj --no-restore -p:OutputPath=bin\HandoffCheck\
 ```
 
+Корневой `NuGet.Config` оставляет источники пакетов без изменений и задаёт `https://data.nuget.org/v3/index.json` отдельным источником данных аудита уязвимостей.
+
 ## Данные и резервные копии
 
 Рабочая база SQLite хранится в `%LOCALAPPDATA%\Assistent\assistent.db`.

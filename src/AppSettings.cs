@@ -4,11 +4,15 @@ public sealed record AppSettings(
     bool AlwaysOnTop,
     bool ClickThrough,
     double Opacity,
-    bool EditMode)
+    bool EditMode,
+    double WindowWidth,
+    double WindowHeight)
 {
     public static AppSettings Default { get; } = new(
         AlwaysOnTop: true,
         ClickThrough: false,
         Opacity: 0.94,
-        EditMode: false);
+        EditMode: false,
+        WindowWidth: 760,
+        WindowHeight: 520);
 }

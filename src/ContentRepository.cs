@@ -100,7 +100,7 @@ public sealed partial class ContentRepository
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT AlwaysOnTop, ClickThrough, Opacity, EditMode
+                SELECT AlwaysOnTop, ClickThrough, Opacity, EditMode, WindowWidth, WindowHeight
                 FROM AppSettings
                 WHERE Id = 1;
                 """;
@@ -111,13 +111,18 @@ public sealed partial class ContentRepository
                     AlwaysOnTop: reader.GetInt64(0) != 0,
                     ClickThrough: reader.GetInt64(1) != 0,
                     Opacity: Math.Clamp(reader.GetDouble(2), 0.35, 1.0),
-                    EditMode: reader.GetInt64(3) != 0);
+                    EditMode: reader.GetInt64(3) != 0,
+                    WindowWidth: NormalizeWindowDimension(reader.GetDouble(4), 520, AppSettings.Default.WindowWidth),
+                    WindowHeight: NormalizeWindowDimension(reader.GetDouble(5), 340, AppSettings.Default.WindowHeight));
             }
         }
 
         SaveSettings(AppSettings.Default);
         return AppSettings.Default;
     }
+
+    private static double NormalizeWindowDimension(double value, double minimum, double fallback) =>
+        double.IsFinite(value) && value >= minimum ? value : fallback;
 
     public IReadOnlyList<QuickCopyButtonData> LoadQuickCopyButtons()
     {
@@ -223,18 +228,22 @@ public sealed partial class ContentRepository
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO AppSettings (Id, AlwaysOnTop, ClickThrough, Opacity, EditMode)
-            VALUES (1, $alwaysOnTop, $clickThrough, $opacity, $editMode)
+            INSERT INTO AppSettings (Id, AlwaysOnTop, ClickThrough, Opacity, EditMode, WindowWidth, WindowHeight)
+            VALUES (1, $alwaysOnTop, $clickThrough, $opacity, $editMode, $windowWidth, $windowHeight)
             ON CONFLICT(Id) DO UPDATE SET
                 AlwaysOnTop = excluded.AlwaysOnTop,
                 ClickThrough = excluded.ClickThrough,
                 Opacity = excluded.Opacity,
-                EditMode = excluded.EditMode;
+                EditMode = excluded.EditMode,
+                WindowWidth = excluded.WindowWidth,
+                WindowHeight = excluded.WindowHeight;
             """;
         command.Parameters.AddWithValue("$alwaysOnTop", settings.AlwaysOnTop ? 1 : 0);
         command.Parameters.AddWithValue("$clickThrough", settings.ClickThrough ? 1 : 0);
         command.Parameters.AddWithValue("$opacity", Math.Clamp(settings.Opacity, 0.35, 1.0));
         command.Parameters.AddWithValue("$editMode", settings.EditMode ? 1 : 0);
+        command.Parameters.AddWithValue("$windowWidth", NormalizeWindowDimension(settings.WindowWidth, 520, AppSettings.Default.WindowWidth));
+        command.Parameters.AddWithValue("$windowHeight", NormalizeWindowDimension(settings.WindowHeight, 340, AppSettings.Default.WindowHeight));
         command.ExecuteNonQuery();
     }
 

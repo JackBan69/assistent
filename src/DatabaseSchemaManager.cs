@@ -63,7 +63,9 @@ internal sealed class DatabaseSchemaManager
                 AlwaysOnTop INTEGER NOT NULL DEFAULT 1,
                 ClickThrough INTEGER NOT NULL DEFAULT 0,
                 Opacity REAL NOT NULL DEFAULT 0.94,
-                EditMode INTEGER NOT NULL DEFAULT 0
+                EditMode INTEGER NOT NULL DEFAULT 0,
+                WindowWidth REAL NOT NULL DEFAULT 760,
+                WindowHeight REAL NOT NULL DEFAULT 520
             );
             """;
         command.ExecuteNonQuery();
@@ -80,6 +82,8 @@ internal sealed class DatabaseSchemaManager
         EnsureArticleColumn(connection, "ArticleType", "TEXT NULL");
         EnsureArticleColumn(connection, "Stars", "INTEGER NULL CHECK (Stars >= 1 AND Stars <= 5)");
         EnsureArticleColumn(connection, "Punishment", "TEXT NULL");
+        EnsureAppSettingsColumn(connection, "WindowWidth", "REAL NOT NULL DEFAULT 760");
+        EnsureAppSettingsColumn(connection, "WindowHeight", "REAL NOT NULL DEFAULT 520");
         if (EnsureArticleColumn(connection, "SortOrder", "INTEGER NOT NULL DEFAULT 0"))
         {
             using var migrateOrder = connection.CreateCommand();
@@ -197,6 +201,27 @@ internal sealed class DatabaseSchemaManager
 
         using var alter = connection.CreateCommand();
         alter.CommandText = $"ALTER TABLE Articles ADD COLUMN {columnName} {definition};";
+        alter.ExecuteNonQuery();
+        return true;
+    }
+
+    private static bool EnsureAppSettingsColumn(SqliteConnection connection, string columnName, string definition)
+    {
+        using (var check = connection.CreateCommand())
+        {
+            check.CommandText = "PRAGMA table_info(AppSettings);";
+            using var reader = check.ExecuteReader();
+            while (reader.Read())
+            {
+                if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+        }
+
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE AppSettings ADD COLUMN {columnName} {definition};";
         alter.ExecuteNonQuery();
         return true;
     }

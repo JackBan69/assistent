@@ -28,4 +28,24 @@ public sealed partial class ContentRepository
         string? Punishment,
         string CreatedUtc,
         string UpdatedUtc);
+
+    public sealed record DatabaseExportPayloadV2(
+        string Format,
+        int SchemaVersion,
+        string ExportedAtUtc,
+        IReadOnlyList<DatabaseExportDocumentV2> Documents);
+
+    public sealed record DatabaseExportDocumentV2(
+        string Title,
+        string ShortTitle,
+        IReadOnlyList<DatabaseExportArticleV2> Articles);
+
+    public sealed record DatabaseExportArticleV2(
+        string Title,
+        string Number,
+        string? Type,
+        int? Stars,
+        int SortOrder,
+        string Body,
+        string? Punishment);
 }
