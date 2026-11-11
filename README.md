@@ -4,10 +4,10 @@ WPF-приложение для Windows с прозрачным окном, до
 
 ## Запуск
 
-Требуется .NET 10 SDK и Windows Desktop Runtime 10. Из папки проекта выполните:
+Требуется .NET 10 SDK и Windows Desktop Runtime 10. Из корня репозитория выполните:
 
 ```powershell
-dotnet run
+dotnet run --project src\Assistent.csproj
 ```
 
 ## Возможности

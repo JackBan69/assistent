@@ -8,18 +8,18 @@
 
 ## Сборка и запуск
 
-Из корня проекта:
+Исходники и файл проекта находятся в `src/`. Из корня репозитория:
 
 ```powershell
-dotnet restore
-dotnet build Assistent.csproj
-dotnet run --project Assistent.csproj
+dotnet restore src\Assistent.csproj
+dotnet build src\Assistent.csproj
+dotnet run --project src\Assistent.csproj
 ```
 
-Чтобы выполнить контрольную сборку отдельно от запущенного приложения, можно указать отдельный каталог:
+Чтобы выполнить контрольную сборку отдельно от запущенного приложения, задайте отдельный каталог вывода относительно проекта:
 
 ```powershell
-dotnet build Assistent.csproj --no-restore -p:OutputPath=bin\HandoffCheck\
+dotnet build src\Assistent.csproj --no-restore -p:OutputPath=bin\HandoffCheck\
 ```
 
 ## Данные и резервные копии
