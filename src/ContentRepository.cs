@@ -12,9 +12,13 @@ public sealed partial class ContentRepository
 
     public ContentRepository()
     {
-        var dataDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Assistent");
+        var executableDirectory = AppContext.BaseDirectory;
+        var isPortable = File.Exists(Path.Combine(executableDirectory, "portable.mode"));
+        var dataDirectory = isPortable
+            ? Path.Combine(executableDirectory, "data")
+            : Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Assistent");
         Directory.CreateDirectory(dataDirectory);
 
         var databasePath = Path.Combine(dataDirectory, "assistent.db");

@@ -2,6 +2,7 @@ bin/
 obj/
 .vs/
 backups/
+dist/
 *.db
 *.db-shm
 *.db-wal
