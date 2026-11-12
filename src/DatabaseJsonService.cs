@@ -30,61 +30,72 @@ internal sealed class DatabaseJsonService
         using var connection = OpenConnection();
         using var transaction = connection.BeginTransaction();
 
-        var documentRows = new List<(long Id, string Title, string ShortTitle)>();
+        var documentRows = new List<(long Id, string Title, string ShortTitle, string Link)>();
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "SELECT Id, Title, ShortTitle FROM Documents ORDER BY Id;";
+            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink FROM Documents ORDER BY SortOrder, Id;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
                 documentRows.Add((
                     reader.GetInt64(0),
                     reader.GetString(1),
-                    reader.GetString(2)));
+                    reader.GetString(2),
+                    reader.GetString(3)));
             }
         }
 
         var articlesByDocumentId = documentRows.ToDictionary(
             document => document.Id,
-            _ => new List<ContentRepository.DatabaseExportArticleV2>());
+            _ => new List<ContentRepository.DatabaseExportArticleV4>());
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
             command.CommandText = """
                 SELECT DocumentId, Title, ArticleNumber, ArticleType, Stars, SortOrder,
-                       Body, Punishment
+                       Body, Punishment, ArticleLink, Arrest, Fine
                 FROM Articles
                 ORDER BY DocumentId, SortOrder, Id;
                 """;
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                articlesByDocumentId[reader.GetInt64(0)].Add(new ContentRepository.DatabaseExportArticleV2(
+                var arrest = reader.IsDBNull(9) ? null : reader.GetString(9);
+                var fine = reader.IsDBNull(10) ? null : reader.GetString(10);
+                articlesByDocumentId[reader.GetInt64(0)].Add(new ContentRepository.DatabaseExportArticleV4(
                     reader.GetString(1),
                     reader.GetString(2),
                     reader.IsDBNull(3) ? null : reader.GetString(3),
                     reader.IsDBNull(4) ? null : reader.GetInt32(4),
                     reader.GetInt32(5),
                     reader.GetString(6),
-                    reader.IsDBNull(7) ? null : reader.GetString(7)));
+                    reader.IsDBNull(7) ? null : reader.GetString(7))
+                {
+                    Link = reader.GetString(8),
+                    Arrest = string.IsNullOrWhiteSpace(arrest) ? null : arrest,
+                    Fine = string.IsNullOrWhiteSpace(fine) ? null : fine
+                });
             }
         }
 
         transaction.Commit();
 
-        var documents = new List<ContentRepository.DatabaseExportDocumentV2>(documentRows.Count);
+        var documents = new List<ContentRepository.DatabaseExportDocumentV4>(documentRows.Count);
         foreach (var document in documentRows)
         {
-            documents.Add(new ContentRepository.DatabaseExportDocumentV2(
+            documents.Add(new ContentRepository.DatabaseExportDocumentV4(
                 document.Title,
                 document.ShortTitle,
-                articlesByDocumentId[document.Id]));
+                articlesByDocumentId[document.Id])
+            {
+                Link = document.Link
+            });
         }
 
-        var export = new ContentRepository.DatabaseExportPayloadV2(
+        var export = new ContentRepository.DatabaseExportPayloadV4(
             Format: "Assistent.DatabaseExport",
-            SchemaVersion: 2,
+            SchemaVersion: 4,
             ExportedAtUtc: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
             Documents: documents);
 
@@ -94,9 +105,9 @@ internal sealed class DatabaseJsonService
     public (int DocumentsCreated, int ArticlesCreated) ImportFromJson(string json)
     {
         var schemaVersion = ReadSchemaVersion(json);
-        if (schemaVersion == 2)
+        if (schemaVersion is 2 or 3 or 4)
         {
-            return ImportVersion2FromJson(json);
+            return ImportNestedDocumentsFromJson(json, schemaVersion);
         }
 
         if (schemaVersion != 1)
@@ -178,8 +189,13 @@ internal sealed class DatabaseJsonService
         {
             insertDocument.Transaction = transaction;
             insertDocument.CommandText = """
-                INSERT INTO Documents (Title, ShortTitle, CreatedUtc, UpdatedUtc)
-                VALUES ($title, $shortTitle, $createdUtc, $updatedUtc);
+                INSERT INTO Documents (Title, ShortTitle, SortOrder, CreatedUtc, UpdatedUtc)
+                VALUES (
+                    $title,
+                    $shortTitle,
+                    COALESCE((SELECT MAX(SortOrder) + 1 FROM Documents), 0),
+                    $createdUtc,
+                    $updatedUtc);
                 """;
             var titleParameter = insertDocument.Parameters.Add("$title", SqliteType.Text);
             var shortTitleParameter = insertDocument.Parameters.Add("$shortTitle", SqliteType.Text);
@@ -275,12 +291,12 @@ internal sealed class DatabaseJsonService
         }
     }
 
-    private (int DocumentsCreated, int ArticlesCreated) ImportVersion2FromJson(string json)
+    private (int DocumentsCreated, int ArticlesCreated) ImportNestedDocumentsFromJson(string json, int schemaVersion)
     {
-        ContentRepository.DatabaseExportPayloadV2? payload;
+        ContentRepository.DatabaseExportPayloadV4? payload;
         try
         {
-            payload = JsonSerializer.Deserialize<ContentRepository.DatabaseExportPayloadV2>(json, ImportJsonOptions);
+            payload = JsonSerializer.Deserialize<ContentRepository.DatabaseExportPayloadV4>(json, ImportJsonOptions);
         }
         catch (JsonException exception)
         {
@@ -297,7 +313,7 @@ internal sealed class DatabaseJsonService
             throw new InvalidDataException("Формат JSON-файла не распознан. Выберите файл экспорта Assistent.");
         }
 
-        if (payload.SchemaVersion != 2)
+        if (payload.SchemaVersion != schemaVersion)
         {
             throw new InvalidDataException($"Версия формата JSON ({payload.SchemaVersion}) не поддерживается.");
         }
@@ -346,11 +362,18 @@ internal sealed class DatabaseJsonService
 
         insertDocument.Transaction = transaction;
         insertDocument.CommandText = """
-            INSERT INTO Documents (Title, ShortTitle, CreatedUtc, UpdatedUtc)
-            VALUES ($title, $shortTitle, $createdUtc, $updatedUtc);
+            INSERT INTO Documents (Title, ShortTitle, DocumentLink, SortOrder, CreatedUtc, UpdatedUtc)
+            VALUES (
+                $title,
+                $shortTitle,
+                $documentLink,
+                COALESCE((SELECT MAX(SortOrder) + 1 FROM Documents), 0),
+                $createdUtc,
+                $updatedUtc);
             """;
         var documentTitleParameter = insertDocument.Parameters.Add("$title", SqliteType.Text);
         var shortTitleParameter = insertDocument.Parameters.Add("$shortTitle", SqliteType.Text);
+        var documentLinkParameter = insertDocument.Parameters.Add("$documentLink", SqliteType.Text);
         var documentCreatedUtcParameter = insertDocument.Parameters.Add("$createdUtc", SqliteType.Text);
         var documentUpdatedUtcParameter = insertDocument.Parameters.Add("$updatedUtc", SqliteType.Text);
 
@@ -361,10 +384,10 @@ internal sealed class DatabaseJsonService
         insertArticle.CommandText = """
             INSERT INTO Articles (
                 DocumentId, Title, ArticleNumber, ArticleType, Stars, SortOrder,
-                Body, Punishment, CreatedUtc, UpdatedUtc)
+                Body, Punishment, ArticleLink, Arrest, Fine, CreatedUtc, UpdatedUtc)
             VALUES (
                 $documentId, $title, $number, $articleType, $stars, $sortOrder,
-                $body, $punishment, $createdUtc, $updatedUtc);
+                $body, $punishment, $articleLink, $arrest, $fine, $createdUtc, $updatedUtc);
             """;
         var articleDocumentIdParameter = insertArticle.Parameters.Add("$documentId", SqliteType.Integer);
         var articleTitleParameter = insertArticle.Parameters.Add("$title", SqliteType.Text);
@@ -374,6 +397,9 @@ internal sealed class DatabaseJsonService
         var sortOrderParameter = insertArticle.Parameters.Add("$sortOrder", SqliteType.Integer);
         var bodyParameter = insertArticle.Parameters.Add("$body", SqliteType.Text);
         var punishmentParameter = insertArticle.Parameters.Add("$punishment", SqliteType.Text);
+        var articleLinkParameter = insertArticle.Parameters.Add("$articleLink", SqliteType.Text);
+        var arrestParameter = insertArticle.Parameters.Add("$arrest", SqliteType.Text);
+        var fineParameter = insertArticle.Parameters.Add("$fine", SqliteType.Text);
         var articleCreatedUtcParameter = insertArticle.Parameters.Add("$createdUtc", SqliteType.Text);
         var articleUpdatedUtcParameter = insertArticle.Parameters.Add("$updatedUtc", SqliteType.Text);
 
@@ -381,6 +407,7 @@ internal sealed class DatabaseJsonService
         {
             documentTitleParameter.Value = document.Title;
             shortTitleParameter.Value = document.ShortTitle ?? string.Empty;
+            documentLinkParameter.Value = document.Link ?? string.Empty;
             documentCreatedUtcParameter.Value = now;
             documentUpdatedUtcParameter.Value = now;
             insertDocument.ExecuteNonQuery();
@@ -399,6 +426,9 @@ internal sealed class DatabaseJsonService
                 sortOrderParameter.Value = article.SortOrder;
                 bodyParameter.Value = article.Body ?? string.Empty;
                 punishmentParameter.Value = (object?)article.Punishment ?? DBNull.Value;
+                articleLinkParameter.Value = article.Link ?? string.Empty;
+                arrestParameter.Value = article.Arrest ?? string.Empty;
+                fineParameter.Value = article.Fine ?? string.Empty;
                 articleCreatedUtcParameter.Value = now;
                 articleUpdatedUtcParameter.Value = now;
                 insertArticle.ExecuteNonQuery();

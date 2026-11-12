@@ -21,6 +21,8 @@ internal sealed class DatabaseSchemaManager
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Title TEXT NOT NULL,
                 ShortTitle TEXT NOT NULL DEFAULT '',
+                SortOrder INTEGER NOT NULL DEFAULT 0,
+                DocumentLink TEXT NOT NULL DEFAULT '',
                 CreatedUtc TEXT NOT NULL,
                 UpdatedUtc TEXT NOT NULL
             );
@@ -35,6 +37,9 @@ internal sealed class DatabaseSchemaManager
                 SortOrder INTEGER NOT NULL DEFAULT 0,
                 Body TEXT NOT NULL DEFAULT '',
                 Punishment TEXT NULL,
+                ArticleLink TEXT NOT NULL DEFAULT '',
+                Arrest TEXT NOT NULL DEFAULT '',
+                Fine TEXT NOT NULL DEFAULT '',
                 CreatedUtc TEXT NOT NULL,
                 UpdatedUtc TEXT NOT NULL,
                 FOREIGN KEY (DocumentId) REFERENCES Documents(Id) ON DELETE CASCADE
@@ -71,6 +76,19 @@ internal sealed class DatabaseSchemaManager
         command.ExecuteNonQuery();
 
         EnsureDocumentColumn(connection, "ShortTitle", "TEXT NOT NULL DEFAULT ''");
+        EnsureDocumentColumn(connection, "DocumentLink", "TEXT NOT NULL DEFAULT ''");
+        if (EnsureDocumentColumn(connection, "SortOrder", "INTEGER NOT NULL DEFAULT 0"))
+        {
+            using var migrateDocumentOrder = connection.CreateCommand();
+            migrateDocumentOrder.CommandText = """
+                UPDATE Documents
+                SET SortOrder = (
+                    SELECT COUNT(*)
+                    FROM Documents AS earlier
+                    WHERE earlier.Id < Documents.Id);
+                """;
+            migrateDocumentOrder.ExecuteNonQuery();
+        }
 
         if (EnsureArticleColumn(connection, "ArticleNumber", "TEXT NOT NULL DEFAULT ''"))
         {
@@ -82,6 +100,9 @@ internal sealed class DatabaseSchemaManager
         EnsureArticleColumn(connection, "ArticleType", "TEXT NULL");
         EnsureArticleColumn(connection, "Stars", "INTEGER NULL CHECK (Stars >= 1 AND Stars <= 5)");
         EnsureArticleColumn(connection, "Punishment", "TEXT NULL");
+        EnsureArticleColumn(connection, "ArticleLink", "TEXT NOT NULL DEFAULT ''");
+        EnsureArticleColumn(connection, "Arrest", "TEXT NOT NULL DEFAULT ''");
+        EnsureArticleColumn(connection, "Fine", "TEXT NOT NULL DEFAULT ''");
         EnsureAppSettingsColumn(connection, "WindowWidth", "REAL NOT NULL DEFAULT 760");
         EnsureAppSettingsColumn(connection, "WindowHeight", "REAL NOT NULL DEFAULT 520");
         if (EnsureArticleColumn(connection, "SortOrder", "INTEGER NOT NULL DEFAULT 0"))

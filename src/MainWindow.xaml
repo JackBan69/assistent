@@ -130,26 +130,26 @@
                     ToolTip="Создать статью внутри выбранного документа"
                     IsEnabled="False"
                     Click="AddArticleButton_Click" />
-            <Button x:Name="MoveArticleUpButton"
+            <Button x:Name="MoveNodeUpButton"
                     Style="{StaticResource WorkspaceActionButtonStyle}"
                     Content="↑"
                     Width="28"
                     Height="28"
                     Padding="0"
                     FontSize="15"
-                    ToolTip="Переместить статью выше"
+                    ToolTip="Переместить выбранный документ или статью выше"
                     IsEnabled="False"
-                    Click="MoveArticleUpButton_Click" />
-            <Button x:Name="MoveArticleDownButton"
+                    Click="MoveNodeUpButton_Click" />
+            <Button x:Name="MoveNodeDownButton"
                     Style="{StaticResource WorkspaceActionButtonStyle}"
                     Content="↓"
                     Width="28"
                     Height="28"
                     Padding="0"
                     FontSize="15"
-                    ToolTip="Переместить статью ниже"
+                    ToolTip="Переместить выбранный документ или статью ниже"
                     IsEnabled="False"
-                    Click="MoveArticleDownButton_Click" />
+                    Click="MoveNodeDownButton_Click" />
           </StackPanel>
           <StackPanel HorizontalAlignment="Right"
                       Orientation="Horizontal"
@@ -456,12 +456,28 @@
                   Margin="9,0,0,0">
             <Grid>
               <Grid x:Name="ViewPanel" Margin="13">
+                <Grid.Resources>
+                  <Style x:Key="SelectableViewTextBoxStyle" TargetType="TextBox">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Foreground" Value="#E7EDF6" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="CaretBrush" Value="Transparent" />
+                    <Setter Property="SelectionBrush" Value="#667895E8" />
+                    <Setter Property="FontSize" Value="12" />
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                    <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+                    <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+                    <Setter Property="IsReadOnly" Value="True" />
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                  </Style>
+                </Grid.Resources>
                 <Grid.RowDefinitions>
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                <StackPanel Grid.Row="0" Margin="0,0,0,7">
                   <TextBlock x:Name="ViewTitleText"
                              Text="Выберите запись"
                              Foreground="#F3F6FB"
@@ -469,41 +485,38 @@
                              FontWeight="SemiBold"
                              TextWrapping="NoWrap"
                              TextTrimming="CharacterEllipsis" />
-                  <StackPanel x:Name="ViewMetadataPanel"
-                              Orientation="Horizontal"
-                              VerticalAlignment="Center"
-                              Margin="0,7,0,0"
+                  <Border x:Name="ViewMetadataPanel"
+                          Background="#332A3544"
+                          BorderBrush="#39495C"
+                          BorderThickness="1"
+                          CornerRadius="8"
+                          Padding="9"
+                          VerticalAlignment="Center"
+                          Margin="0,7,0,0"
+                          Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                      <TextBlock x:Name="ViewArticleNumberText"
+                                 Foreground="#F3F6FB"
+                                 FontSize="17"
+                                 FontWeight="SemiBold"
+                                 TextTrimming="CharacterEllipsis"
+                                 MaxWidth="180"
+                                 VerticalAlignment="Center" />
+                      <Border x:Name="ViewArticleTypeBadge"
+                              Background="#26374454"
+                              BorderBrush="#39495C"
+                              BorderThickness="1"
+                              CornerRadius="6"
+                              Padding="6,3"
+                              Margin="7,0,0,0"
                               Visibility="Collapsed">
-                    <TextBlock x:Name="ViewArticleNumberText"
-                               Foreground="#F3F6FB"
-                               FontSize="17"
-                               FontWeight="SemiBold"
-                               TextTrimming="CharacterEllipsis"
-                               MaxWidth="180"
-                               VerticalAlignment="Center" />
-                    <Border x:Name="ViewArticleTypeBadge"
-                            Background="#26374454"
-                            BorderBrush="#334D6074"
-                            BorderThickness="1"
-                            CornerRadius="6"
-                            Padding="6,3"
-                            Margin="7,0,0,0"
-                            Visibility="Collapsed">
-                      <TextBlock x:Name="ViewTypeText"
-                                 Foreground="#B8C8D9"
-                                 FontSize="10" />
-                    </Border>
-                    <StackPanel x:Name="ViewStarsDisplay"
-                                Orientation="Horizontal"
-                                Margin="7,0,0,0"
-                                Visibility="Collapsed">
-                      <TextBlock x:Name="ViewStar1" Text="☆" FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#8795A9" />
-                      <TextBlock x:Name="ViewStar2" Text="☆" FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#8795A9" />
-                      <TextBlock x:Name="ViewStar3" Text="☆" FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#8795A9" />
-                      <TextBlock x:Name="ViewStar4" Text="☆" FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#8795A9" />
-                      <TextBlock x:Name="ViewStar5" Text="☆" FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#8795A9" />
+                        <TextBlock x:Name="ViewTypeText"
+                                   Foreground="#B8C8D9"
+                                   FontSize="10" />
+                      </Border>
                     </StackPanel>
-                  </StackPanel>
+                  </Border>
                 </StackPanel>
 
                 <ScrollViewer Grid.Row="1"
@@ -517,33 +530,84 @@
                                TextWrapping="Wrap"
                                Visibility="Visible" />
                     <StackPanel x:Name="ViewContentPanel" Visibility="Collapsed">
-                      <TextBlock Text="Содержимое"
-                                 Foreground="#B8C3D1"
-                                 FontSize="10"
-                                 Margin="0,0,0,6" />
-                      <TextBlock x:Name="ViewContentText"
-                                 Foreground="#E7EDF6"
-                                 FontSize="12"
-                                 TextWrapping="Wrap"
-                                 LineHeight="18" />
-                      <Border x:Name="ViewPunishmentPanel"
+                      <Border Background="#332A3544"
+                              BorderBrush="#39495C"
+                              BorderThickness="1"
+                              CornerRadius="8"
+                              Padding="9">
+                        <StackPanel>
+                          <TextBlock Text="Содержимое"
+                                     Foreground="#B8C3D1"
+                                     FontSize="10"
+                                     Margin="0,0,0,4" />
+                          <TextBox x:Name="ViewContentText"
+                                   Style="{StaticResource SelectableViewTextBoxStyle}" />
+                        </StackPanel>
+                      </Border>
+                      <Border x:Name="ViewArrestPanel"
                               Background="#332A3544"
                               BorderBrush="#39495C"
                               BorderThickness="1"
                               CornerRadius="8"
                               Padding="9"
-                              Margin="0,13,0,0"
+                              Margin="0,7,0,0"
                               Visibility="Collapsed">
                         <StackPanel>
-                          <TextBlock Text="Наказание"
+                          <StackPanel Orientation="Horizontal"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,0,4">
+                            <TextBlock Text="Арест"
+                                       Foreground="#B8C3D1"
+                                       FontSize="10"
+                                       VerticalAlignment="Center" />
+                            <StackPanel x:Name="ViewStarsDisplay"
+                                        Orientation="Horizontal"
+                                        Margin="7,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Visibility="Collapsed">
+                              <TextBlock x:Name="ViewStar1" Text="☆" FontFamily="Segoe UI Symbol" FontSize="9.5" Foreground="#8795A9" />
+                              <TextBlock x:Name="ViewStar2" Text="☆" FontFamily="Segoe UI Symbol" FontSize="9.5" Foreground="#8795A9" />
+                              <TextBlock x:Name="ViewStar3" Text="☆" FontFamily="Segoe UI Symbol" FontSize="9.5" Foreground="#8795A9" />
+                              <TextBlock x:Name="ViewStar4" Text="☆" FontFamily="Segoe UI Symbol" FontSize="9.5" Foreground="#8795A9" />
+                              <TextBlock x:Name="ViewStar5" Text="☆" FontFamily="Segoe UI Symbol" FontSize="9.5" Foreground="#8795A9" />
+                            </StackPanel>
+                          </StackPanel>
+                          <TextBox x:Name="ViewArrestText"
+                                   Style="{StaticResource SelectableViewTextBoxStyle}" />
+                        </StackPanel>
+                      </Border>
+                      <Border x:Name="ViewFinePanel"
+                              Background="#332A3544"
+                              BorderBrush="#39495C"
+                              BorderThickness="1"
+                              CornerRadius="8"
+                              Padding="9"
+                              Margin="0,7,0,0"
+                              Visibility="Collapsed">
+                        <StackPanel>
+                          <TextBlock Text="Штраф"
                                      Foreground="#B8C3D1"
                                      FontSize="10"
                                      Margin="0,0,0,4" />
-                          <TextBlock x:Name="ViewPunishmentText"
-                                     Foreground="#E7EDF6"
-                                     FontSize="12"
-                                     TextWrapping="Wrap"
-                                     LineHeight="17" />
+                          <TextBox x:Name="ViewFineText"
+                                   Style="{StaticResource SelectableViewTextBoxStyle}" />
+                        </StackPanel>
+                      </Border>
+                      <Border x:Name="ViewLegacyPunishmentPanel"
+                              Background="#332A3544"
+                              BorderBrush="#39495C"
+                              BorderThickness="1"
+                              CornerRadius="8"
+                              Padding="9"
+                              Margin="0,7,0,0"
+                              Visibility="Collapsed">
+                        <StackPanel>
+                          <TextBlock Text="Наказание (старый формат)"
+                                     Foreground="#B8C3D1"
+                                     FontSize="10"
+                                     Margin="0,0,0,4" />
+                          <TextBox x:Name="ViewLegacyPunishmentText"
+                                   Style="{StaticResource SelectableViewTextBoxStyle}" />
                         </StackPanel>
                       </Border>
                     </StackPanel>
@@ -580,6 +644,8 @@
                     <RowDefinition Height="34" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="34" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="34" />
                   </Grid.RowDefinitions>
                   <TextBlock Grid.Row="0"
                              Text="Название документа"
@@ -600,6 +666,17 @@
                            Grid.Row="3"
                            Style="{StaticResource EditorTextBoxStyle}"
                            IsEnabled="False"
+                           TextChanged="EditorTextBox_TextChanged" />
+                  <TextBlock Grid.Row="4"
+                             Text="Ссылка на документ (необязательно)"
+                             Foreground="#B8C3D1"
+                             FontSize="10"
+                             Margin="0,9,0,3" />
+                  <TextBox x:Name="DocumentLinkTextBox"
+                           Grid.Row="5"
+                           Style="{StaticResource EditorTextBoxStyle}"
+                           IsEnabled="False"
+                           ToolTip="Полная веб-ссылка, например https://example.com/document"
                            TextChanged="EditorTextBox_TextChanged" />
                 </Grid>
 
@@ -679,18 +756,48 @@
                              HorizontalScrollBarVisibility="Disabled"
                              TextChanged="EditorTextBox_TextChanged" />
 
-                    <TextBlock Text="Наказание"
+                    <TextBlock Text="Арест"
                                Foreground="#B8C3D1"
                                FontSize="10"
                                Margin="0,9,0,3" />
-                    <TextBox x:Name="PunishmentTextBox"
+                    <TextBox x:Name="ArrestTextBox"
                              Style="{StaticResource EditorTextBoxStyle}"
                              IsEnabled="False"
-                             Height="56"
+                             Height="46"
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
                              VerticalScrollBarVisibility="Auto"
                              HorizontalScrollBarVisibility="Disabled"
+                             TextChanged="EditorTextBox_TextChanged" />
+
+                    <TextBlock Text="Штраф"
+                               Foreground="#B8C3D1"
+                               FontSize="10"
+                               Margin="0,9,0,3" />
+                    <TextBox x:Name="FineTextBox"
+                             Style="{StaticResource EditorTextBoxStyle}"
+                             IsEnabled="False"
+                             Height="46"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Disabled"
+                             TextChanged="EditorTextBox_TextChanged" />
+                    <TextBlock x:Name="LegacyPunishmentHintText"
+                               Foreground="#D9C187"
+                               FontSize="10"
+                               TextWrapping="Wrap"
+                               Margin="0,8,0,0"
+                               Visibility="Collapsed" />
+
+                    <TextBlock Text="Ссылка на статью (необязательно)"
+                               Foreground="#B8C3D1"
+                               FontSize="10"
+                               Margin="0,9,0,3" />
+                    <TextBox x:Name="ArticleLinkTextBox"
+                             Style="{StaticResource EditorTextBoxStyle}"
+                             IsEnabled="False"
+                             ToolTip="Полная веб-ссылка, например https://example.com/article"
                              TextChanged="EditorTextBox_TextChanged" />
                   </StackPanel>
                 </ScrollViewer>

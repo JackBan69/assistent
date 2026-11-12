@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Navigation;
 using System.Windows.Media;
 using Microsoft.Win32;
 
@@ -439,24 +442,61 @@ public partial class MainWindow : Window
     {
         var hasNode = node is not null;
         var isArticle = node?.DocumentId is not null;
-        ViewTitleText.Text = node is null
+        var title = node is null
             ? "Выберите запись"
             : !isArticle && !string.IsNullOrWhiteSpace(node.ShortName)
                 ? $"{node.Name} ({node.ShortName})"
                 : node.Name;
+        var documentLink = !isArticle ? node?.DocumentLink.Trim() : null;
+        ViewTitleText.Inlines.Clear();
+        if (!isArticle && TryCreateWebUri(documentLink, out var documentUri))
+        {
+            var titleLink = new Hyperlink(new Run(title))
+            {
+                NavigateUri = documentUri,
+                Foreground = ViewTitleText.Foreground,
+                TextDecorations = new TextDecorationCollection()
+            };
+            titleLink.RequestNavigate += ViewLink_RequestNavigate;
+            ViewTitleText.Inlines.Add(titleLink);
+        }
+        else
+        {
+            ViewTitleText.Inlines.Add(new Run(title));
+        }
+
         ViewTitleText.Visibility = isArticle ? Visibility.Collapsed : Visibility.Visible;
         ViewEmptyHint.Visibility = hasNode ? Visibility.Collapsed : Visibility.Visible;
+        var articleTitle = node is null
+            ? string.Empty
+            : $"{node.ArticleNumber} {node.DocumentShortName}".Trim();
+        var articleLink = isArticle ? node?.ArticleLink.Trim() : null;
+        ViewArticleNumberText.Inlines.Clear();
+        if (isArticle && TryCreateWebUri(articleLink, out var articleUri))
+        {
+            var articleTitleLink = new Hyperlink(new Run(articleTitle))
+            {
+                NavigateUri = articleUri,
+                Foreground = ViewArticleNumberText.Foreground,
+                TextDecorations = new TextDecorationCollection()
+            };
+            articleTitleLink.RequestNavigate += ViewLink_RequestNavigate;
+            ViewArticleNumberText.Inlines.Add(articleTitleLink);
+        }
+        else
+        {
+            ViewArticleNumberText.Inlines.Add(new Run(articleTitle));
+        }
+
         ViewContentPanel.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
         ViewContentText.Text = node?.Body ?? string.Empty;
         ViewMetadataPanel.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
         ViewMetadataPanel.Margin = isArticle ? new Thickness(0) : new Thickness(0, 10, 0, 0);
-        ViewArticleNumberText.Text = node?.ArticleNumber ?? string.Empty;
 
         var hasType = isArticle && !string.IsNullOrWhiteSpace(node!.ArticleType);
         ViewArticleTypeBadge.Visibility = hasType ? Visibility.Visible : Visibility.Collapsed;
         ViewTypeText.Text = node?.ArticleType ?? string.Empty;
         ViewStarsDisplay.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
-        ViewStarsDisplay.Margin = hasType ? new Thickness(10, 0, 0, 0) : new Thickness(0);
 
         var starTextBlocks = new[] { ViewStar1, ViewStar2, ViewStar3, ViewStar4, ViewStar5 };
         for (var index = 0; index < starTextBlocks.Length; index++)
@@ -468,9 +508,74 @@ public partial class MainWindow : Window
                 : new SolidColorBrush(Color.FromRgb(135, 149, 169));
         }
 
-        var hasPunishment = isArticle && !string.IsNullOrWhiteSpace(node!.Punishment);
-        ViewPunishmentPanel.Visibility = hasPunishment ? Visibility.Visible : Visibility.Collapsed;
-        ViewPunishmentText.Text = node?.Punishment ?? string.Empty;
+        var arrest = node?.Arrest ?? string.Empty;
+        var fine = node?.Fine ?? string.Empty;
+        var hasArrest = isArticle && !string.IsNullOrWhiteSpace(arrest);
+        var hasStars = isArticle && node?.Stars is not null;
+        var hasFine = isArticle && !string.IsNullOrWhiteSpace(fine);
+        ViewArrestPanel.Visibility = hasArrest || hasStars
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        ViewArrestText.Visibility = hasArrest ? Visibility.Visible : Visibility.Collapsed;
+        ViewArrestText.Text = arrest;
+        ViewFinePanel.Visibility = hasFine ? Visibility.Visible : Visibility.Collapsed;
+        ViewFineText.Text = fine;
+
+        var legacyPunishment = node?.Punishment ?? string.Empty;
+        var hasLegacyPunishment = isArticle && !hasArrest && !hasFine &&
+                                  !string.IsNullOrWhiteSpace(legacyPunishment);
+        ViewLegacyPunishmentPanel.Visibility = hasLegacyPunishment
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        ViewLegacyPunishmentText.Text = legacyPunishment;
+    }
+
+    private void UpdateLegacyPunishmentHint(ArticleNode? node)
+    {
+        var legacyPunishment = node?.Punishment ?? string.Empty;
+        LegacyPunishmentHintText.Text = string.IsNullOrWhiteSpace(legacyPunishment)
+            ? string.Empty
+            : $"Старое общее наказание сохранено: {legacyPunishment}";
+        LegacyPunishmentHintText.Visibility = string.IsNullOrWhiteSpace(legacyPunishment)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    private void ViewLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        if (!TryCreateWebUri(e.Uri?.OriginalString, out var uri))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Exception exception)
+        {
+            DialogService.Show(this,
+                $"Не удалось открыть ссылку: {exception.Message}",
+                "Ошибка открытия ссылки",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+
+        e.Handled = true;
+    }
+
+    private static bool TryCreateWebUri(string? value, out Uri uri)
+    {
+        if (Uri.TryCreate(value, UriKind.Absolute, out var parsed) &&
+            (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps))
+        {
+            uri = parsed;
+            return true;
+        }
+
+        uri = null!;
+        return false;
     }
 
     private void SaveAppSettings()
@@ -739,58 +844,74 @@ public partial class MainWindow : Window
         }
     }
 
-    private void MoveArticleUpButton_Click(object sender, RoutedEventArgs e)
+    private void MoveNodeUpButton_Click(object sender, RoutedEventArgs e)
     {
-        MoveSelectedArticle(-1);
+        MoveSelectedNode(-1);
     }
 
-    private void MoveArticleDownButton_Click(object sender, RoutedEventArgs e)
+    private void MoveNodeDownButton_Click(object sender, RoutedEventArgs e)
     {
-        MoveSelectedArticle(1);
+        MoveSelectedNode(1);
     }
 
-    private void MoveSelectedArticle(int offset)
+    private void MoveSelectedNode(int offset)
     {
-        if (!_isEditMode || _selectedNode?.DocumentId is not long documentId)
+        if (!_isEditMode || _selectedNode is null)
         {
             return;
         }
 
-        var document = _treeNodes.FirstOrDefault(item => item.Id == documentId);
-        if (document is null)
+        var isDocument = _selectedNode.DocumentId is null;
+        var document = isDocument
+            ? null
+            : _treeNodes.FirstOrDefault(item => item.Id == _selectedNode.DocumentId);
+        if (!isDocument && document is null)
         {
             return;
         }
 
-        var currentIndex = document.Children.IndexOf(_selectedNode);
+        var siblings = document?.Children ?? _treeNodes;
+        var currentIndex = siblings.IndexOf(_selectedNode);
         var targetIndex = currentIndex + offset;
-        if (currentIndex < 0 || targetIndex < 0 || targetIndex >= document.Children.Count)
+        if (currentIndex < 0 || targetIndex < 0 || targetIndex >= siblings.Count)
         {
             return;
         }
 
         try
         {
-            if (!_repository.MoveArticle(documentId, _selectedNode.Id, offset))
+            var moved = isDocument
+                ? _repository.MoveDocument(_selectedNode.Id, offset)
+                : _repository.MoveArticle(document!.Id, _selectedNode.Id, offset);
+            if (!moved)
             {
                 return;
             }
 
+            var wasRestoringSelection = _isRestoringSelection;
             _isRestoringSelection = true;
             try
             {
-                document.Children.Move(currentIndex, targetIndex);
+                siblings.Move(currentIndex, targetIndex);
+                if (isDocument)
+                {
+                    _documentsView?.Refresh();
+                }
             }
             finally
             {
-                _isRestoringSelection = false;
+                _isRestoringSelection = wasRestoringSelection;
             }
 
             RefreshQuickCopyArticleOptions();
-            document.IsExpanded = true;
+            if (document is not null)
+            {
+                document.IsExpanded = true;
+            }
+
             SelectTreeItem(_selectedNode);
-            UpdateArticleMoveButtons();
-            SaveStatusText.Text = string.Empty;
+            UpdateSelectedNodeMoveButtons();
+            SaveStatusText.Text = "Порядок изменён";
         }
         catch (Exception exception)
         {
@@ -798,18 +919,29 @@ public partial class MainWindow : Window
         }
     }
 
-    private void UpdateArticleMoveButtons()
+    private void UpdateSelectedNodeMoveButtons()
     {
-        var documentId = _selectedNode?.DocumentId;
-        var document = documentId is long id
-            ? _treeNodes.FirstOrDefault(item => item.Id == id)
-            : null;
-        var articleIndex = document is null || _selectedNode is null
-            ? -1
-            : document.Children.IndexOf(_selectedNode);
+        if (_selectedNode is null)
+        {
+            MoveNodeUpButton.IsEnabled = false;
+            MoveNodeDownButton.IsEnabled = false;
+            return;
+        }
 
-        MoveArticleUpButton.IsEnabled = _isEditMode && articleIndex > 0;
-        MoveArticleDownButton.IsEnabled = _isEditMode &&
+        if (_selectedNode.DocumentId is null)
+        {
+            var documentIndex = _treeNodes.IndexOf(_selectedNode);
+            MoveNodeUpButton.IsEnabled = _isEditMode && documentIndex > 0;
+            MoveNodeDownButton.IsEnabled = _isEditMode &&
+                documentIndex >= 0 &&
+                documentIndex < _treeNodes.Count - 1;
+            return;
+        }
+
+        var document = _treeNodes.FirstOrDefault(item => item.Id == _selectedNode.DocumentId.Value);
+        var articleIndex = document?.Children.IndexOf(_selectedNode) ?? -1;
+        MoveNodeUpButton.IsEnabled = _isEditMode && articleIndex > 0;
+        MoveNodeDownButton.IsEnabled = _isEditMode &&
             document is not null &&
             articleIndex >= 0 &&
             articleIndex < document.Children.Count - 1;
@@ -1053,10 +1185,14 @@ public partial class MainWindow : Window
         var isArticle = _selectedNode.DocumentId is not null;
         var title = isArticle ? ArticleNumberTextBox.Text.Trim() : NameTextBox.Text.Trim();
         var shortTitle = isArticle ? null : ShortNameTextBox.Text.Trim();
+        var documentLink = isArticle ? null : DocumentLinkTextBox.Text.Trim();
+        var articleLink = isArticle ? ArticleLinkTextBox.Text.Trim() : null;
+        var arrest = isArticle ? ArrestTextBox.Text.Trim() : null;
+        var fine = isArticle ? FineTextBox.Text.Trim() : null;
+        var link = isArticle ? articleLink : documentLink;
         var body = isArticle ? ArticleBodyTextBox.Text : string.Empty;
         var articleType = isArticle ? GetSelectedArticleType() : null;
         int? stars = isArticle ? _pendingStars : null;
-        var punishment = isArticle ? PunishmentTextBox.Text : null;
 
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -1076,9 +1212,21 @@ public partial class MainWindow : Window
             return false;
         }
 
+        if (!string.IsNullOrWhiteSpace(link) && !TryCreateWebUri(link, out _))
+        {
+            DialogService.Show(this,
+                "Укажите полную веб-ссылку, начинающуюся с http:// или https://.",
+                "Некорректная ссылка",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            (isArticle ? ArticleLinkTextBox : DocumentLinkTextBox).Focus();
+            return false;
+        }
+
         try
         {
-            _repository.Save(_selectedNode, title, body, articleType, stars, punishment, shortTitle);
+            _repository.Save(_selectedNode, title, body, articleType, stars, shortTitle,
+                documentLink, articleLink, arrest, fine);
             _selectedNode.Name = title;
             if (isArticle)
             {
@@ -1086,17 +1234,22 @@ public partial class MainWindow : Window
                 _selectedNode.ArticleNumber = title;
                 _selectedNode.ArticleType = articleType;
                 _selectedNode.Stars = stars;
-                _selectedNode.Punishment = punishment ?? string.Empty;
+                _selectedNode.ArticleLink = articleLink ?? string.Empty;
+                _selectedNode.Arrest = arrest ?? string.Empty;
+                _selectedNode.Fine = fine ?? string.Empty;
+                UpdateLegacyPunishmentHint(_selectedNode);
             }
             else
             {
                 _selectedNode.ShortName = shortTitle ?? string.Empty;
+                _selectedNode.DocumentLink = documentLink ?? string.Empty;
                 var documentLabel = string.IsNullOrWhiteSpace(shortTitle) ? title : shortTitle;
                 foreach (var article in _selectedNode.Children)
                 {
                     article.DocumentShortName = documentLabel;
                 }
             }
+            UpdateViewNode(_selectedNode);
             _isDirty = false;
             SaveButton.IsEnabled = false;
             EditorSaveStatusText.Text = "Сохранено";
@@ -1150,18 +1303,25 @@ public partial class MainWindow : Window
 
         NameTextBox.IsEnabled = isDocument && _isEditMode;
         ShortNameTextBox.IsEnabled = isDocument && _isEditMode;
+        DocumentLinkTextBox.IsEnabled = isDocument && _isEditMode;
         ArticleNumberTextBox.IsEnabled = isArticle && _isEditMode;
+        ArticleLinkTextBox.IsEnabled = isArticle && _isEditMode;
+        ArrestTextBox.IsEnabled = isArticle && _isEditMode;
+        FineTextBox.IsEnabled = isArticle && _isEditMode;
         ArticleTypeComboBox.IsEnabled = isArticle && _isEditMode;
         StarsPanel.IsEnabled = isArticle && _isEditMode;
         ArticleBodyTextBox.IsEnabled = isArticle && _isEditMode;
-        PunishmentTextBox.IsEnabled = isArticle && _isEditMode;
         SaveButton.IsEnabled = false;
         DeleteButton.IsEnabled = hasNode && _isEditMode;
         NameTextBox.Text = node?.Name ?? string.Empty;
         ShortNameTextBox.Text = node?.ShortName ?? string.Empty;
+        DocumentLinkTextBox.Text = node?.DocumentLink ?? string.Empty;
         ArticleNumberTextBox.Text = node?.ArticleNumber ?? string.Empty;
+        ArticleLinkTextBox.Text = node?.ArticleLink ?? string.Empty;
+        ArrestTextBox.Text = node?.Arrest ?? string.Empty;
+        FineTextBox.Text = node?.Fine ?? string.Empty;
         ArticleBodyTextBox.Text = node?.Body ?? string.Empty;
-        PunishmentTextBox.Text = node?.Punishment ?? string.Empty;
+        UpdateLegacyPunishmentHint(node);
         _pendingStars = isArticle ? node!.Stars : null;
         UpdateStarButtons();
         ArticleTypeComboBox.SelectedIndex = node?.ArticleType switch
@@ -1195,7 +1355,7 @@ public partial class MainWindow : Window
 
         _isLoadingEditor = false;
         UpdateViewNode(node);
-        UpdateArticleMoveButtons();
+        UpdateSelectedNodeMoveButtons();
     }
 
     private string? GetSelectedArticleType()

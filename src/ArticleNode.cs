@@ -8,6 +8,8 @@ public sealed class ArticleNode : INotifyPropertyChanged
 {
     private string _name;
     private string _shortName;
+    private string _documentLink;
+    private string _articleLink;
     private string _documentShortName;
     private string _body;
     private bool _isExpanded;
@@ -15,6 +17,8 @@ public sealed class ArticleNode : INotifyPropertyChanged
     private string? _articleType;
     private int? _stars;
     private string _punishment;
+    private string _arrest;
+    private string _fine;
 
     public ArticleNode(
         long id,
@@ -28,12 +32,18 @@ public sealed class ArticleNode : INotifyPropertyChanged
         int? stars = null,
         string punishment = "",
         string shortName = "",
-        string documentShortName = "")
+        string documentShortName = "",
+        string documentLink = "",
+        string articleLink = "",
+        string arrest = "",
+        string fine = "")
     {
         Id = id;
         DocumentId = documentId;
         _name = name;
         _shortName = shortName;
+        _documentLink = documentLink;
+        _articleLink = articleLink;
         _documentShortName = documentShortName;
         Type = type;
         _body = body;
@@ -42,6 +52,8 @@ public sealed class ArticleNode : INotifyPropertyChanged
         _articleType = articleType;
         _stars = stars;
         _punishment = punishment;
+        _arrest = arrest;
+        _fine = fine;
     }
 
     public long Id { get; }
@@ -58,6 +70,18 @@ public sealed class ArticleNode : INotifyPropertyChanged
     {
         get => _shortName;
         set => SetField(ref _shortName, value);
+    }
+
+    public string DocumentLink
+    {
+        get => _documentLink;
+        set => SetField(ref _documentLink, value);
+    }
+
+    public string ArticleLink
+    {
+        get => _articleLink;
+        set => SetField(ref _articleLink, value);
     }
 
     public string DocumentShortName
@@ -121,6 +145,18 @@ public sealed class ArticleNode : INotifyPropertyChanged
     {
         get => _punishment;
         set => SetField(ref _punishment, value);
+    }
+
+    public string Arrest
+    {
+        get => _arrest;
+        set => SetField(ref _arrest, value);
+    }
+
+    public string Fine
+    {
+        get => _fine;
+        set => SetField(ref _fine, value);
     }
 
     public bool IsExpanded

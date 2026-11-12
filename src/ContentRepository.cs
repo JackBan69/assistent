@@ -36,7 +36,7 @@ public sealed partial class ContentRepository
 
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT Id, Title, ShortTitle FROM Documents ORDER BY Id;";
+            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink FROM Documents ORDER BY SortOrder, Id;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -47,7 +47,8 @@ public sealed partial class ContentRepository
                     name: reader.GetString(1),
                     type: "Документ",
                     isExpanded: true,
-                    shortName: reader.GetString(2));
+                    shortName: reader.GetString(2),
+                    documentLink: reader.GetString(3));
                 documents.Add(document);
                 documentsById.Add(id, document);
             }
@@ -56,7 +57,8 @@ public sealed partial class ContentRepository
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT Id, DocumentId, ArticleNumber, Title, ArticleType, Stars, Body, Punishment
+                SELECT Id, DocumentId, ArticleNumber, Title, ArticleType, Stars, Body, Punishment,
+                       ArticleLink, Arrest, Fine
                 FROM Articles
                 ORDER BY DocumentId, SortOrder, Id;
                 """;
@@ -87,7 +89,10 @@ public sealed partial class ContentRepository
                     punishment: reader.IsDBNull(7) ? string.Empty : reader.GetString(7),
                     documentShortName: string.IsNullOrWhiteSpace(document.ShortName)
                         ? document.Name
-                        : document.ShortName));
+                        : document.ShortName,
+                    articleLink: reader.GetString(8),
+                    arrest: reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
+                    fine: reader.IsDBNull(10) ? string.Empty : reader.GetString(10)));
             }
         }
 
@@ -254,8 +259,13 @@ public sealed partial class ContentRepository
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO Documents (Title, ShortTitle, CreatedUtc, UpdatedUtc)
-            VALUES ($title, '', $now, $now);
+            INSERT INTO Documents (Title, ShortTitle, SortOrder, CreatedUtc, UpdatedUtc)
+            VALUES (
+                $title,
+                '',
+                COALESCE((SELECT MAX(SortOrder) + 1 FROM Documents), 0),
+                $now,
+                $now);
             """;
         command.Parameters.AddWithValue("$title", title);
         command.Parameters.AddWithValue("$now", now);
@@ -293,6 +303,57 @@ public sealed partial class ContentRepository
         idCommand.CommandText = "SELECT last_insert_rowid();";
         var id = Convert.ToInt64(idCommand.ExecuteScalar(), CultureInfo.InvariantCulture);
         return new ArticleNode(id, documentId, title, "Статья");
+    }
+
+    public bool MoveDocument(long documentId, int offset)
+    {
+        if (offset is not (-1 or 1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(offset), "Смещение должно быть -1 или 1.");
+        }
+
+        using var connection = OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        var documentIds = new List<long>();
+
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = "SELECT Id FROM Documents ORDER BY SortOrder, Id;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                documentIds.Add(reader.GetInt64(0));
+            }
+        }
+
+        var currentIndex = documentIds.IndexOf(documentId);
+        var targetIndex = currentIndex + offset;
+        if (currentIndex < 0 || targetIndex < 0 || targetIndex >= documentIds.Count)
+        {
+            return false;
+        }
+
+        (documentIds[currentIndex], documentIds[targetIndex]) =
+            (documentIds[targetIndex], documentIds[currentIndex]);
+
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = "UPDATE Documents SET SortOrder = $sortOrder WHERE Id = $id;";
+            var orderParameter = command.Parameters.Add("$sortOrder", SqliteType.Integer);
+            var idParameter = command.Parameters.Add("$id", SqliteType.Integer);
+
+            for (var index = 0; index < documentIds.Count; index++)
+            {
+                orderParameter.Value = index;
+                idParameter.Value = documentIds[index];
+                command.ExecuteNonQuery();
+            }
+        }
+
+        transaction.Commit();
+        return true;
     }
 
     public bool MoveArticle(long documentId, long articleId, int offset)
@@ -360,8 +421,11 @@ public sealed partial class ContentRepository
         string body,
         string? articleType = null,
         int? stars = null,
-        string? punishment = null,
-        string? shortTitle = null)
+        string? shortTitle = null,
+        string? documentLink = null,
+        string? articleLink = null,
+        string? arrest = null,
+        string? fine = null)
     {
         var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
         using var connection = OpenConnection();
@@ -376,28 +440,42 @@ public sealed partial class ContentRepository
                     ArticleType = $articleType,
                     Stars = $stars,
                     Body = $body,
-                    Punishment = $punishment,
+                    ArticleLink = $articleLink,
+                    Arrest = $arrest,
+                    Fine = $fine,
                     UpdatedUtc = $now
                 WHERE Id = $id AND DocumentId = $documentId;
                 """;
             command.Parameters.AddWithValue("$documentId", documentId);
             command.Parameters.AddWithValue("$articleType", (object?)articleType ?? DBNull.Value);
             command.Parameters.AddWithValue("$stars", (object?)stars ?? DBNull.Value);
-            command.Parameters.AddWithValue("$punishment", string.IsNullOrWhiteSpace(punishment)
-                ? DBNull.Value
-                : punishment);
             command.Parameters.AddWithValue("$body", body);
+            command.Parameters.AddWithValue("$articleLink", string.IsNullOrWhiteSpace(articleLink)
+                ? string.Empty
+                : articleLink.Trim());
+            command.Parameters.AddWithValue("$arrest", string.IsNullOrWhiteSpace(arrest)
+                ? string.Empty
+                : arrest.Trim());
+            command.Parameters.AddWithValue("$fine", string.IsNullOrWhiteSpace(fine)
+                ? string.Empty
+                : fine.Trim());
         }
         else
         {
             command.CommandText = """
                 UPDATE Documents
-                SET Title = $title, ShortTitle = $shortTitle, UpdatedUtc = $now
+                SET Title = $title,
+                    ShortTitle = $shortTitle,
+                    DocumentLink = $documentLink,
+                    UpdatedUtc = $now
                 WHERE Id = $id;
                 """;
             command.Parameters.AddWithValue("$shortTitle", string.IsNullOrWhiteSpace(shortTitle)
                 ? string.Empty
                 : shortTitle.Trim());
+            command.Parameters.AddWithValue("$documentLink", string.IsNullOrWhiteSpace(documentLink)
+                ? string.Empty
+                : documentLink.Trim());
         }
 
         command.Parameters.AddWithValue("$id", node.Id);
