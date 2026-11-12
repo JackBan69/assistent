@@ -22,6 +22,8 @@ internal sealed class DatabaseSchemaManager
                 Title TEXT NOT NULL,
                 ShortTitle TEXT NOT NULL DEFAULT '',
                 IsBookmarked INTEGER NOT NULL DEFAULT 0,
+                UsesArticleType INTEGER NOT NULL DEFAULT 0,
+                UsesPenalties INTEGER NOT NULL DEFAULT 0,
                 SortOrder INTEGER NOT NULL DEFAULT 0,
                 DocumentLink TEXT NOT NULL DEFAULT '',
                 CreatedUtc TEXT NOT NULL,
@@ -79,6 +81,8 @@ internal sealed class DatabaseSchemaManager
         EnsureDocumentColumn(connection, "ShortTitle", "TEXT NOT NULL DEFAULT ''");
         EnsureDocumentColumn(connection, "DocumentLink", "TEXT NOT NULL DEFAULT ''");
         EnsureDocumentColumn(connection, "IsBookmarked", "INTEGER NOT NULL DEFAULT 0");
+        EnsureDocumentColumn(connection, "UsesArticleType", "INTEGER NOT NULL DEFAULT 0");
+        EnsureDocumentColumn(connection, "UsesPenalties", "INTEGER NOT NULL DEFAULT 0");
         if (EnsureDocumentColumn(connection, "SortOrder", "INTEGER NOT NULL DEFAULT 0"))
         {
             using var migrateDocumentOrder = connection.CreateCommand();

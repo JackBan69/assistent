@@ -30,11 +30,11 @@ internal sealed class DatabaseJsonService
         using var connection = OpenConnection();
         using var transaction = connection.BeginTransaction();
 
-        var documentRows = new List<(long Id, string Title, string ShortTitle, string Link, bool IsBookmarked)>();
+        var documentRows = new List<(long Id, string Title, string ShortTitle, string Link, bool IsBookmarked, bool UsesArticleType, bool UsesPenalties)>();
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked FROM Documents ORDER BY SortOrder, Id;";
+            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties FROM Documents ORDER BY SortOrder, Id;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -43,7 +43,9 @@ internal sealed class DatabaseJsonService
                     reader.GetString(1),
                     reader.GetString(2),
                     reader.GetString(3),
-                    reader.GetInt64(4) != 0));
+                    reader.GetInt64(4) != 0,
+                    reader.GetInt64(5) != 0,
+                    reader.GetInt64(6) != 0));
             }
         }
 
@@ -91,13 +93,15 @@ internal sealed class DatabaseJsonService
                 articlesByDocumentId[document.Id])
             {
                 Link = document.Link,
-                IsBookmarked = document.IsBookmarked
+                IsBookmarked = document.IsBookmarked,
+                UsesArticleType = document.UsesArticleType,
+                UsesPenalties = document.UsesPenalties
             });
         }
 
         var export = new ContentRepository.DatabaseExportPayloadNested(
             Format: "Assistent.DatabaseExport",
-            SchemaVersion: 5,
+            SchemaVersion: 7,
             ExportedAtUtc: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
             Documents: documents);
 
@@ -107,7 +111,7 @@ internal sealed class DatabaseJsonService
     public (int DocumentsCreated, int ArticlesCreated) ImportFromJson(string json)
     {
         var schemaVersion = ReadSchemaVersion(json);
-        if (schemaVersion is 2 or 3 or 4 or 5)
+        if (schemaVersion is 2 or 3 or 4 or 5 or 6 or 7)
         {
             return ImportNestedDocumentsFromJson(json, schemaVersion);
         }
@@ -191,10 +195,12 @@ internal sealed class DatabaseJsonService
         {
             insertDocument.Transaction = transaction;
             insertDocument.CommandText = """
-                INSERT INTO Documents (Title, ShortTitle, SortOrder, CreatedUtc, UpdatedUtc)
+                INSERT INTO Documents (Title, ShortTitle, UsesArticleType, UsesPenalties, SortOrder, CreatedUtc, UpdatedUtc)
                 VALUES (
                     $title,
                     $shortTitle,
+                    0,
+                    0,
                     COALESCE((SELECT MAX(SortOrder) + 1 FROM Documents), 0),
                     $createdUtc,
                     $updatedUtc);
@@ -364,12 +370,14 @@ internal sealed class DatabaseJsonService
 
         insertDocument.Transaction = transaction;
         insertDocument.CommandText = """
-            INSERT INTO Documents (Title, ShortTitle, DocumentLink, IsBookmarked, SortOrder, CreatedUtc, UpdatedUtc)
+            INSERT INTO Documents (Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties, SortOrder, CreatedUtc, UpdatedUtc)
             VALUES (
                 $title,
                 $shortTitle,
                 $documentLink,
                 $isBookmarked,
+                $usesArticleType,
+                $usesPenalties,
                 COALESCE((SELECT MAX(SortOrder) + 1 FROM Documents), 0),
                 $createdUtc,
                 $updatedUtc);
@@ -378,6 +386,8 @@ internal sealed class DatabaseJsonService
         var shortTitleParameter = insertDocument.Parameters.Add("$shortTitle", SqliteType.Text);
         var documentLinkParameter = insertDocument.Parameters.Add("$documentLink", SqliteType.Text);
         var documentBookmarkParameter = insertDocument.Parameters.Add("$isBookmarked", SqliteType.Integer);
+        var documentUsesArticleTypeParameter = insertDocument.Parameters.Add("$usesArticleType", SqliteType.Integer);
+        var documentUsesPenaltiesParameter = insertDocument.Parameters.Add("$usesPenalties", SqliteType.Integer);
         var documentCreatedUtcParameter = insertDocument.Parameters.Add("$createdUtc", SqliteType.Text);
         var documentUpdatedUtcParameter = insertDocument.Parameters.Add("$updatedUtc", SqliteType.Text);
 
@@ -413,6 +423,8 @@ internal sealed class DatabaseJsonService
             shortTitleParameter.Value = document.ShortTitle ?? string.Empty;
             documentLinkParameter.Value = document.Link ?? string.Empty;
             documentBookmarkParameter.Value = document.IsBookmarked ? 1 : 0;
+            documentUsesArticleTypeParameter.Value = document.UsesArticleType ? 1 : 0;
+            documentUsesPenaltiesParameter.Value = document.UsesPenalties ? 1 : 0;
             documentCreatedUtcParameter.Value = now;
             documentUpdatedUtcParameter.Value = now;
             insertDocument.ExecuteNonQuery();

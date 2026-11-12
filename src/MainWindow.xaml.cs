@@ -499,7 +499,7 @@ public partial class MainWindow : Window
         ViewMetadataPanel.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
         ViewMetadataPanel.Margin = isArticle ? new Thickness(0) : new Thickness(0, 10, 0, 0);
 
-        var hasType = isArticle && !string.IsNullOrWhiteSpace(node!.ArticleType);
+        var hasType = isArticle && node!.UsesArticleType && !string.IsNullOrWhiteSpace(node.ArticleType);
         ViewArticleTypeBadge.Visibility = hasType ? Visibility.Visible : Visibility.Collapsed;
         ViewTypeText.Text = node?.ArticleType ?? string.Empty;
         ViewStarsDisplay.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
@@ -514,21 +514,23 @@ public partial class MainWindow : Window
                 : new SolidColorBrush(Color.FromRgb(135, 149, 169));
         }
 
+        var usesPenalties = isArticle && node!.UsesPenalties;
         var arrest = node?.Arrest ?? string.Empty;
         var fine = node?.Fine ?? string.Empty;
-        var hasArrest = isArticle && !string.IsNullOrWhiteSpace(arrest);
+        var hasArrest = usesPenalties && !string.IsNullOrWhiteSpace(arrest);
         var hasStars = isArticle && node?.Stars is not null;
-        var hasFine = isArticle && !string.IsNullOrWhiteSpace(fine);
+        var hasFine = usesPenalties && !string.IsNullOrWhiteSpace(fine);
         ViewArrestPanel.Visibility = hasArrest || hasStars
             ? Visibility.Visible
             : Visibility.Collapsed;
+        ViewArrestLabel.Visibility = hasArrest ? Visibility.Visible : Visibility.Collapsed;
         ViewArrestText.Visibility = hasArrest ? Visibility.Visible : Visibility.Collapsed;
         ViewArrestText.Text = arrest;
         ViewFinePanel.Visibility = hasFine ? Visibility.Visible : Visibility.Collapsed;
         ViewFineText.Text = fine;
 
         var legacyPunishment = node?.Punishment ?? string.Empty;
-        var hasLegacyPunishment = isArticle && !hasArrest && !hasFine &&
+        var hasLegacyPunishment = usesPenalties && !hasArrest && !hasFine &&
                                   !string.IsNullOrWhiteSpace(legacyPunishment);
         ViewLegacyPunishmentPanel.Visibility = hasLegacyPunishment
             ? Visibility.Visible
@@ -542,7 +544,7 @@ public partial class MainWindow : Window
         LegacyPunishmentHintText.Text = string.IsNullOrWhiteSpace(legacyPunishment)
             ? string.Empty
             : $"Старое общее наказание сохранено: {legacyPunishment}";
-        LegacyPunishmentHintText.Visibility = string.IsNullOrWhiteSpace(legacyPunishment)
+        LegacyPunishmentHintText.Visibility = node?.UsesPenalties != true || string.IsNullOrWhiteSpace(legacyPunishment)
             ? Visibility.Collapsed
             : Visibility.Visible;
     }
@@ -835,7 +837,7 @@ public partial class MainWindow : Window
         {
             TreeFilterTextBox.Clear();
             document.IsExpanded = true;
-            var article = _repository.AddArticle(document.Id);
+            var article = _repository.AddArticle(document.Id, document.UsesArticleType, document.UsesPenalties);
             article.DocumentShortName = string.IsNullOrWhiteSpace(document.ShortName)
                 ? document.Name
                 : document.ShortName;
@@ -993,6 +995,16 @@ public partial class MainWindow : Window
         MarkEditorDirty();
     }
 
+    private void UsesArticleTypeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        MarkEditorDirty();
+    }
+
+    private void UsesPenaltiesCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        MarkEditorDirty();
+    }
+
     private void BookmarkDocumentButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: ArticleNode document } ||
@@ -1079,7 +1091,7 @@ public partial class MainWindow : Window
                ContainsFilter(node.ArticleNumber, filter) ||
                ContainsFilter(node.SearchLine, filter) ||
                ContainsFilter(node.DocumentShortName, filter) ||
-               ContainsFilter(node.ArticleType, filter);
+               (node.UsesArticleType && ContainsFilter(node.ArticleType, filter));
     }
 
     private static bool ContainsFilter(string? value, string filter)
@@ -1232,6 +1244,8 @@ public partial class MainWindow : Window
         var shortTitle = isArticle ? null : ShortNameTextBox.Text.Trim();
         var documentLink = isArticle ? null : DocumentLinkTextBox.Text.Trim();
         var isBookmarked = !isArticle && BookmarkCheckBox.IsChecked == true;
+        var usesArticleType = !isArticle && UsesArticleTypeCheckBox.IsChecked == true;
+        var usesPenalties = !isArticle && UsesPenaltiesCheckBox.IsChecked == true;
         var articleLink = isArticle ? ArticleLinkTextBox.Text.Trim() : null;
         var arrest = isArticle ? ArrestTextBox.Text.Trim() : null;
         var fine = isArticle ? FineTextBox.Text.Trim() : null;
@@ -1272,7 +1286,7 @@ public partial class MainWindow : Window
         try
         {
             _repository.Save(_selectedNode, title, body, articleType, stars, shortTitle,
-                documentLink, articleLink, arrest, fine, isBookmarked);
+                documentLink, articleLink, arrest, fine, isBookmarked, usesArticleType, usesPenalties);
             _selectedNode.Name = title;
             if (isArticle)
             {
@@ -1290,10 +1304,14 @@ public partial class MainWindow : Window
                 _selectedNode.ShortName = shortTitle ?? string.Empty;
                 _selectedNode.DocumentLink = documentLink ?? string.Empty;
                 _selectedNode.IsBookmarked = isBookmarked;
+                _selectedNode.UsesArticleType = usesArticleType;
+                _selectedNode.UsesPenalties = usesPenalties;
                 var documentLabel = string.IsNullOrWhiteSpace(shortTitle) ? title : shortTitle;
                 foreach (var article in _selectedNode.Children)
                 {
                     article.DocumentShortName = documentLabel;
+                    article.UsesArticleType = usesArticleType;
+                    article.UsesPenalties = usesPenalties;
                 }
 
                 _bookmarkDocumentsView?.Refresh();
@@ -1355,11 +1373,30 @@ public partial class MainWindow : Window
         ShortNameTextBox.IsEnabled = isDocument && _isEditMode;
         DocumentLinkTextBox.IsEnabled = isDocument && _isEditMode;
         BookmarkCheckBox.IsEnabled = isDocument && _isEditMode;
+        UsesArticleTypeCheckBox.IsEnabled = isDocument && _isEditMode;
+        UsesPenaltiesCheckBox.IsEnabled = isDocument && _isEditMode;
         ArticleNumberTextBox.IsEnabled = isArticle && _isEditMode;
         ArticleLinkTextBox.IsEnabled = isArticle && _isEditMode;
-        ArrestTextBox.IsEnabled = isArticle && _isEditMode;
-        FineTextBox.IsEnabled = isArticle && _isEditMode;
-        ArticleTypeComboBox.IsEnabled = isArticle && _isEditMode;
+        var showPenalties = isArticle && node!.UsesPenalties;
+        ArrestLabel.Visibility = showPenalties ? Visibility.Visible : Visibility.Collapsed;
+        ArrestTextBox.Visibility = showPenalties ? Visibility.Visible : Visibility.Collapsed;
+        FineLabel.Visibility = showPenalties ? Visibility.Visible : Visibility.Collapsed;
+        FineTextBox.Visibility = showPenalties ? Visibility.Visible : Visibility.Collapsed;
+        ArrestTextBox.IsEnabled = showPenalties && _isEditMode;
+        FineTextBox.IsEnabled = showPenalties && _isEditMode;
+        var showArticleType = isArticle && node!.UsesArticleType;
+        ArticleTypeLabel.Visibility = showArticleType ? Visibility.Visible : Visibility.Collapsed;
+        ArticleTypeComboBox.Visibility = showArticleType ? Visibility.Visible : Visibility.Collapsed;
+        ArticleTypeComboBox.IsEnabled = showArticleType && _isEditMode;
+        ArticleTypeColumn.Width = showArticleType
+            ? new GridLength(0.9, GridUnitType.Star)
+            : new GridLength(1, GridUnitType.Star);
+        ArticleTypeStarsGapColumn.Width = showArticleType ? new GridLength(8) : new GridLength(0);
+        ArticleStarsColumn.Width = showArticleType
+            ? new GridLength(1.1, GridUnitType.Star)
+            : new GridLength(0);
+        Grid.SetColumn(StarsPanel, showArticleType ? 4 : 2);
+        Grid.SetColumnSpan(StarsPanel, showArticleType ? 1 : 3);
         StarsPanel.IsEnabled = isArticle && _isEditMode;
         ArticleBodyTextBox.IsEnabled = isArticle && _isEditMode;
         SaveButton.IsEnabled = false;
@@ -1368,6 +1405,8 @@ public partial class MainWindow : Window
         ShortNameTextBox.Text = node?.ShortName ?? string.Empty;
         DocumentLinkTextBox.Text = node?.DocumentLink ?? string.Empty;
         BookmarkCheckBox.IsChecked = isDocument && node!.IsBookmarked;
+        UsesArticleTypeCheckBox.IsChecked = isDocument && node!.UsesArticleType;
+        UsesPenaltiesCheckBox.IsChecked = isDocument && node!.UsesPenalties;
         ArticleNumberTextBox.Text = node?.ArticleNumber ?? string.Empty;
         ArticleLinkTextBox.Text = node?.ArticleLink ?? string.Empty;
         ArrestTextBox.Text = node?.Arrest ?? string.Empty;

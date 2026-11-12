@@ -20,6 +20,8 @@ public sealed class ArticleNode : INotifyPropertyChanged
     private string _arrest;
     private string _fine;
     private bool _isBookmarked;
+    private bool _usesArticleType;
+    private bool _usesPenalties;
 
     public ArticleNode(
         long id,
@@ -38,7 +40,9 @@ public sealed class ArticleNode : INotifyPropertyChanged
         string articleLink = "",
         string arrest = "",
         string fine = "",
-        bool isBookmarked = false)
+        bool isBookmarked = false,
+        bool usesArticleType = false,
+        bool usesPenalties = false)
     {
         Id = id;
         DocumentId = documentId;
@@ -57,6 +61,8 @@ public sealed class ArticleNode : INotifyPropertyChanged
         _arrest = arrest;
         _fine = fine;
         _isBookmarked = isBookmarked;
+        _usesArticleType = usesArticleType;
+        _usesPenalties = usesPenalties;
     }
 
     public long Id { get; }
@@ -93,6 +99,18 @@ public sealed class ArticleNode : INotifyPropertyChanged
     {
         get => _isBookmarked;
         set => SetField(ref _isBookmarked, value);
+    }
+
+    public bool UsesArticleType
+    {
+        get => _usesArticleType;
+        set => SetField(ref _usesArticleType, value);
+    }
+
+    public bool UsesPenalties
+    {
+        get => _usesPenalties;
+        set => SetField(ref _usesPenalties, value);
     }
 
     public string DocumentLink

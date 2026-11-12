@@ -42,6 +42,8 @@ public sealed partial class ContentRepository
     {
         public string? Link { get; init; }
         public bool IsBookmarked { get; init; }
+        public bool UsesArticleType { get; init; }
+        public bool UsesPenalties { get; init; }
     }
 
     public sealed record DatabaseExportArticleNested(

@@ -36,7 +36,7 @@ public sealed partial class ContentRepository
 
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked FROM Documents ORDER BY SortOrder, Id;";
+            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties FROM Documents ORDER BY SortOrder, Id;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -49,7 +49,9 @@ public sealed partial class ContentRepository
                     isExpanded: true,
                     shortName: reader.GetString(2),
                     documentLink: reader.GetString(3),
-                    isBookmarked: reader.GetInt64(4) != 0);
+                    isBookmarked: reader.GetInt64(4) != 0,
+                    usesArticleType: reader.GetInt64(5) != 0,
+                    usesPenalties: reader.GetInt64(6) != 0);
                 documents.Add(document);
                 documentsById.Add(id, document);
             }
@@ -93,7 +95,9 @@ public sealed partial class ContentRepository
                         : document.ShortName,
                     articleLink: reader.GetString(8),
                     arrest: reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
-                    fine: reader.IsDBNull(10) ? string.Empty : reader.GetString(10)));
+                    fine: reader.IsDBNull(10) ? string.Empty : reader.GetString(10),
+                    usesArticleType: document.UsesArticleType,
+                    usesPenalties: document.UsesPenalties));
             }
         }
 
@@ -260,10 +264,12 @@ public sealed partial class ContentRepository
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO Documents (Title, ShortTitle, SortOrder, CreatedUtc, UpdatedUtc)
+            INSERT INTO Documents (Title, ShortTitle, UsesArticleType, UsesPenalties, SortOrder, CreatedUtc, UpdatedUtc)
             VALUES (
                 $title,
                 '',
+                0,
+                0,
                 COALESCE((SELECT MAX(SortOrder) + 1 FROM Documents), 0),
                 $now,
                 $now);
@@ -278,7 +284,7 @@ public sealed partial class ContentRepository
         return new ArticleNode(id, null, title, "Документ", isExpanded: true);
     }
 
-    public ArticleNode AddArticle(long documentId)
+    public ArticleNode AddArticle(long documentId, bool usesArticleType, bool usesPenalties)
     {
         const string title = "Новая статья";
         var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
@@ -303,7 +309,8 @@ public sealed partial class ContentRepository
         using var idCommand = connection.CreateCommand();
         idCommand.CommandText = "SELECT last_insert_rowid();";
         var id = Convert.ToInt64(idCommand.ExecuteScalar(), CultureInfo.InvariantCulture);
-        return new ArticleNode(id, documentId, title, "Статья");
+        return new ArticleNode(id, documentId, title, "Статья",
+            usesArticleType: usesArticleType, usesPenalties: usesPenalties);
     }
 
     public bool MoveDocument(long documentId, int offset)
@@ -427,7 +434,9 @@ public sealed partial class ContentRepository
         string? articleLink = null,
         string? arrest = null,
         string? fine = null,
-        bool isBookmarked = false)
+        bool isBookmarked = false,
+        bool usesArticleType = false,
+        bool usesPenalties = false)
     {
         var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
         using var connection = OpenConnection();
@@ -470,6 +479,8 @@ public sealed partial class ContentRepository
                     ShortTitle = $shortTitle,
                     DocumentLink = $documentLink,
                     IsBookmarked = $isBookmarked,
+                    UsesArticleType = $usesArticleType,
+                    UsesPenalties = $usesPenalties,
                     UpdatedUtc = $now
                 WHERE Id = $id;
                 """;
@@ -480,6 +491,8 @@ public sealed partial class ContentRepository
                 ? string.Empty
                 : documentLink.Trim());
             command.Parameters.AddWithValue("$isBookmarked", isBookmarked ? 1 : 0);
+            command.Parameters.AddWithValue("$usesArticleType", usesArticleType ? 1 : 0);
+            command.Parameters.AddWithValue("$usesPenalties", usesPenalties ? 1 : 0);
         }
 
         command.Parameters.AddWithValue("$id", node.Id);
