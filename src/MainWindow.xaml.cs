@@ -154,7 +154,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        CopyQuickCopyText(quickCopyButton.CopyText);
+        CopyTextToClipboard(quickCopyButton.CopyText);
+    }
+
+    private void TreeArticleCopyButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ArticleNode article } &&
+            !string.IsNullOrWhiteSpace(article.TreeCopyLabel))
+        {
+            CopyTextToClipboard(article.TreeCopyLabel);
+        }
     }
 
     private void AddQuickCopyButton_Click(object sender, RoutedEventArgs e)
@@ -391,7 +400,7 @@ public partial class MainWindow : Window
         UpdateQuickCopyVisibility();
     }
 
-    private void CopyQuickCopyText(string text)
+    private void CopyTextToClipboard(string text)
     {
         try
         {

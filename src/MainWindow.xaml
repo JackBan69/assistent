@@ -416,22 +416,27 @@
                                   Orientation="Horizontal"
                                   Margin="3,0,8,0"
                                   VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}"
-                                   Foreground="#F3F6FB"
-                                   FontSize="11"
-                                   FontWeight="SemiBold"
-                                   MaxWidth="58"
-                                   Margin="0,0,5,0"
-                                   VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding DocumentShortName}"
-                                   Foreground="#AEBBCD"
-                                   FontSize="10"
-                                   MaxWidth="95"
-                                   Margin="0,0,5,0"
-                                   VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis"
-                                   ToolTip="{Binding DocumentShortName}" />
+                        <Button Content="{Binding TreeCopyLabel}"
+                                Style="{StaticResource WorkspaceActionButtonStyle}"
+                                Background="#26374454"
+                                BorderBrush="#334D6074"
+                                FontSize="10"
+                                Padding="4,0"
+                                Margin="0,0,5,0"
+                                Height="20"
+                                MaxWidth="155"
+                                ToolTip="{Binding TreeCopyLabel}"
+                                AutomationProperties.Name="{Binding TreeCopyLabel}"
+                                Click="TreeArticleCopyButton_Click">
+                          <Button.ContentTemplate>
+                            <DataTemplate>
+                              <TextBlock Text="{Binding}"
+                                         Foreground="#F3F6FB"
+                                         TextTrimming="CharacterEllipsis"
+                                         MaxWidth="145" />
+                            </DataTemplate>
+                          </Button.ContentTemplate>
+                        </Button>
                         <Border x:Name="ArticleTypeBadge"
                                 Background="#26374454"
                                 BorderBrush="#334D6074"
@@ -466,8 +471,27 @@
                                  Margin="3,0,8,0"
                                  HorizontalAlignment="Stretch"
                                  VerticalAlignment="Center"
-                                 TextTrimming="CharacterEllipsis"
-                                 ToolTip="{Binding ArticleShortTitle}" />
+                                 TextTrimming="CharacterEllipsis">
+                        <TextBlock.ToolTip>
+                          <ToolTip Placement="Mouse"
+                                   MaxWidth="420"
+                                   Background="#293442"
+                                   Foreground="#F3F6FB"
+                                   BorderBrush="#667E91A8"
+                                   DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <StackPanel MaxWidth="400">
+                              <TextBlock Text="Сведения"
+                                         Foreground="#AEBBCD"
+                                         FontSize="10"
+                                         FontWeight="SemiBold"
+                                         Margin="0,0,0,4" />
+                              <TextBlock Text="{Binding Body}"
+                                         TextWrapping="Wrap"
+                                         MaxWidth="400" />
+                            </StackPanel>
+                          </ToolTip>
+                        </TextBlock.ToolTip>
+                      </TextBlock>
                       <StackPanel Grid.Column="2"
                                   Orientation="Horizontal"
                                   Margin="3,0,8,0"

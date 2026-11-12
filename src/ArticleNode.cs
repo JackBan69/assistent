@@ -207,7 +207,13 @@ public sealed class ArticleNode : INotifyPropertyChanged
     public string DocumentShortName
     {
         get => _documentShortName;
-        set => SetField(ref _documentShortName, value);
+        set
+        {
+            if (SetField(ref _documentShortName, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TreeCopyLabel)));
+            }
+        }
     }
 
     public string Body
@@ -230,9 +236,12 @@ public sealed class ArticleNode : INotifyPropertyChanged
             if (SetField(ref _articleNumber, value))
             {
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SearchLine)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TreeCopyLabel)));
             }
         }
     }
+
+    public string TreeCopyLabel => $"{ArticleNumber} {DocumentShortName}".Trim();
 
     public string ArticleShortTitle
     {
