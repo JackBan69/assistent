@@ -244,10 +244,10 @@
                          Style="{StaticResource EditorTextBoxStyle}"
                          Height="30"
                          Padding="7,4"
-                         ToolTip="Фильтр по документам и статьям"
+                         ToolTip="Все слова внутри запроса обязательны; несколько запросов разделяйте запятыми"
                          AutomationProperties.Name="Быстрый фильтр дерева"
                          TextChanged="TreeFilterTextBox_TextChanged" />
-                <TextBlock Text="Найти документ или статью"
+                <TextBlock Text="Слова или запросы через запятую"
                            Margin="8,0,0,0"
                            Foreground="#8291A5"
                            FontSize="11"

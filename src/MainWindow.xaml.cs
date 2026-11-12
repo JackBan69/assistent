@@ -1090,8 +1090,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        var filter = TreeFilterTextBox.Text.Trim();
-        var hasFilter = filter.Length > 0;
+        var filterGroups = TreeFilterTextBox.Text
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(group => group.Split(
+                (char[]?)null,
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Where(group => group.Length > 0)
+            .ToArray();
+        var hasFilter = filterGroups.Length > 0;
         var wasRestoringSelection = _isRestoringSelection;
         _isRestoringSelection = true;
 
@@ -1099,15 +1105,15 @@ public partial class MainWindow : Window
         {
             foreach (var document in _treeNodes)
             {
-                var documentMatches = hasFilter && MatchesTreeFilter(document, filter);
+                var documentMatches = hasFilter && MatchesTreeFilter(document, filterGroups);
                 var articlesView = CollectionViewSource.GetDefaultView(document.Children);
                 articlesView.Filter = !hasFilter
                     ? null
                     : item => item is ArticleNode article &&
-                              (documentMatches || MatchesTreeFilter(article, filter));
+                              (documentMatches || MatchesTreeFilter(article, filterGroups));
                 articlesView.Refresh();
 
-                if (hasFilter && !documentMatches && document.Children.Any(article => MatchesTreeFilter(article, filter)))
+                if (hasFilter && !documentMatches && document.Children.Any(article => MatchesTreeFilter(article, filterGroups)))
                 {
                     document.IsExpanded = true;
                 }
@@ -1116,8 +1122,8 @@ public partial class MainWindow : Window
             _documentsView.Filter = !hasFilter
                 ? null
                 : item => item is ArticleNode document &&
-                          (MatchesTreeFilter(document, filter) ||
-                           document.Children.Any(article => MatchesTreeFilter(article, filter)));
+                          (MatchesTreeFilter(document, filterGroups) ||
+                           document.Children.Any(article => MatchesTreeFilter(article, filterGroups)));
             _documentsView.Refresh();
         }
         finally
@@ -1126,21 +1132,22 @@ public partial class MainWindow : Window
         }
 
         UpdateEmptyTreeState();
-        if (_selectedNode is not null && IsTreeNodeVisible(_selectedNode, filter))
+        if (_selectedNode is not null && IsTreeNodeVisible(_selectedNode, filterGroups))
         {
             SelectTreeItem(_selectedNode);
         }
     }
 
-    private static bool MatchesTreeFilter(ArticleNode node, string filter)
+    private static bool MatchesTreeFilter(ArticleNode node, IReadOnlyList<string[]> filterGroups)
     {
-        return ContainsFilter(node.Name, filter) ||
-               ContainsFilter(node.ShortName, filter) ||
-               ContainsFilter(node.ArticleNumber, filter) ||
-               ContainsFilter(node.ArticleShortTitle, filter) ||
-               ContainsFilter(node.SearchLine, filter) ||
-               ContainsFilter(node.DocumentShortName, filter) ||
-               (node.UsesArticleType && ContainsFilter(node.ArticleType, filter));
+        return filterGroups.Any(group => group.All(term =>
+                ContainsFilter(node.Name, term) ||
+                ContainsFilter(node.ShortName, term) ||
+                ContainsFilter(node.ArticleNumber, term) ||
+                ContainsFilter(node.ArticleShortTitle, term) ||
+                ContainsFilter(node.SearchLine, term) ||
+                ContainsFilter(node.DocumentShortName, term) ||
+                (node.UsesArticleType && ContainsFilter(node.ArticleType, term))));
     }
 
     private static bool ContainsFilter(string? value, string filter)
@@ -1149,9 +1156,9 @@ public partial class MainWindow : Window
                value.Contains(filter, StringComparison.CurrentCultureIgnoreCase);
     }
 
-    private bool IsTreeNodeVisible(ArticleNode node, string filter)
+    private bool IsTreeNodeVisible(ArticleNode node, IReadOnlyList<string[]> filterGroups)
     {
-        if (filter.Length == 0)
+        if (filterGroups.Count == 0)
         {
             return true;
         }
@@ -1160,11 +1167,11 @@ public partial class MainWindow : Window
         {
             var parent = _treeNodes.FirstOrDefault(document => document.Id == documentId);
             return parent is not null &&
-                   (MatchesTreeFilter(parent, filter) || MatchesTreeFilter(node, filter));
+                   (MatchesTreeFilter(parent, filterGroups) || MatchesTreeFilter(node, filterGroups));
         }
 
-        return MatchesTreeFilter(node, filter) ||
-               node.Children.Any(article => MatchesTreeFilter(article, filter));
+        return MatchesTreeFilter(node, filterGroups) ||
+               node.Children.Any(article => MatchesTreeFilter(article, filterGroups));
     }
 
     private void EditorTextBox_TextChanged(object sender, TextChangedEventArgs e)
