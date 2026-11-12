@@ -60,7 +60,6 @@ public partial class MainWindow : Window
         }
 
         QuickCopyButtonsPanel.ItemsSource = _quickCopyButtons;
-        QuickCopyButtonSelector.ItemsSource = _quickCopyButtons;
         foreach (var button in _repository.LoadQuickCopyButtons())
         {
             AddQuickCopyButtonModel(button);
@@ -137,30 +136,25 @@ public partial class MainWindow : Window
 
     private void QuickCopyButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: QuickCopyButton quickCopyButton } ||
-            !quickCopyButton.HasArticles ||
-            string.IsNullOrWhiteSpace(quickCopyButton.CopyText))
+        if (sender is not Button { DataContext: QuickCopyButton quickCopyButton })
+        {
+            return;
+        }
+
+        if (_isEditMode)
+        {
+            _isQuickCopyEditorOpen = true;
+            SelectQuickCopyButton(quickCopyButton);
+            UpdateModePanels();
+            return;
+        }
+
+        if (!quickCopyButton.HasArticles || string.IsNullOrWhiteSpace(quickCopyButton.CopyText))
         {
             return;
         }
 
         CopyQuickCopyText(quickCopyButton.CopyText);
-    }
-
-    private void ManageQuickCopyButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (!_isEditMode)
-        {
-            return;
-        }
-
-        _isQuickCopyEditorOpen = true;
-        if (_selectedQuickCopyButton is null && _quickCopyButtons.Count > 0)
-        {
-            SelectQuickCopyButton(_quickCopyButtons[0]);
-        }
-
-        UpdateModePanels();
     }
 
     private void AddQuickCopyButton_Click(object sender, RoutedEventArgs e)
@@ -217,14 +211,6 @@ public partial class MainWindow : Window
         _quickCopyButtons.Add(quickCopyButton);
     }
 
-    private void QuickCopySelectorButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_isEditMode && sender is Button { DataContext: QuickCopyButton quickCopyButton })
-        {
-            SelectQuickCopyButton(quickCopyButton);
-        }
-    }
-
     private void SelectQuickCopyButton(QuickCopyButton? quickCopyButton)
     {
         _selectedQuickCopyButton = quickCopyButton;
@@ -235,7 +221,7 @@ public partial class MainWindow : Window
 
         QuickCopyArticleFilterTextBox.Text = string.Empty;
         QuickCopySelectedButtonText.Text = quickCopyButton is null
-            ? "Выберите кнопку"
+            ? string.Empty
             : $"Статьи в кнопке: {quickCopyButton.Caption}";
         DeleteQuickCopyButtonControl.IsEnabled = quickCopyButton is not null;
         var hasArticles = quickCopyButton?.ArticleOptions.Count > 0;
@@ -284,8 +270,8 @@ public partial class MainWindow : Window
         if (_selectedQuickCopyButton is null)
         {
             QuickCopyEditorHintText.Text = _quickCopyButtons.Count == 0
-                ? "Нажмите «＋ Кнопка» выше, чтобы создать первую кнопку."
-                : "Выберите кнопку выше, чтобы настроить её состав.";
+                ? "Нажмите «+» выше, чтобы создать первую кнопку."
+                : "Нажмите кнопку копирования сверху, чтобы настроить её состав.";
         }
         else if (articleCount == 0)
         {
@@ -377,14 +363,9 @@ public partial class MainWindow : Window
                                  (_isEditMode && (articleCount > 0 || _quickCopyButtons.Count > 0))
             ? Visibility.Visible
             : Visibility.Collapsed;
-        QuickCopyManagementActions.Visibility = _isEditMode
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        QuickCopyButtonsPanel.Tag = _isEditMode;
         AddQuickCopyButtonControl.IsEnabled = articleCount > 0;
         AddQuickCopyButtonControl.Visibility = _isEditMode ? Visibility.Visible : Visibility.Collapsed;
-        ManageQuickCopyButton.Visibility = _isEditMode && _quickCopyButtons.Count > 0
-            ? Visibility.Visible
-            : Visibility.Collapsed;
         UpdateQuickCopyEditorHint();
     }
 

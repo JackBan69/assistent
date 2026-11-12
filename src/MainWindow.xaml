@@ -142,31 +142,26 @@
                 BorderThickness="1"
                 CornerRadius="8"
                 Visibility="Collapsed">
-          <StackPanel>
-            <StackPanel x:Name="QuickCopyManagementActions"
-                        Orientation="Horizontal"
-                        Margin="0,0,0,4"
-                        Visibility="Collapsed">
-                <Button x:Name="ManageQuickCopyButton"
-                        Style="{StaticResource WorkspaceActionButtonStyle}"
-                        Content="⚙  Настроить"
-                        Padding="7,3"
-                        Margin="0,0,5,0"
-                        FontSize="10"
-                        ToolTip="Настроить быстрые кнопки в режиме редактирования"
-                        Visibility="Collapsed"
-                        Click="ManageQuickCopyButton_Click" />
-                <Button x:Name="AddQuickCopyButtonControl"
-                        Style="{StaticResource WorkspaceActionButtonStyle}"
-                        Content="＋  Кнопка"
-                        Padding="7,3"
-                        Margin="0"
-                        FontSize="10"
-                        ToolTip="Добавить кнопку быстрого копирования"
-                        Visibility="Collapsed"
-                        Click="AddQuickCopyButton_Click" />
-            </StackPanel>
-            <ItemsControl x:Name="QuickCopyButtonsPanel">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="AddQuickCopyButtonControl"
+                    Style="{StaticResource WorkspaceActionButtonStyle}"
+                    Content="+"
+                    Width="24"
+                    Height="24"
+                    Padding="0"
+                    Margin="0,0,5,0"
+                    FontSize="14"
+                    ToolTip="Добавить кнопку быстрого копирования"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Добавить кнопку быстрого копирования"
+                    Visibility="Collapsed"
+                    Click="AddQuickCopyButton_Click" />
+            <ItemsControl x:Name="QuickCopyButtonsPanel"
+                          Grid.Column="1">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <WrapPanel />
@@ -174,33 +169,52 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Button Content="{Binding Caption}"
-                          ToolTip="{Binding CopyText}"
-                          Padding="7,4"
-                          Margin="0,0,5,4"
-                          Click="QuickCopyButton_Click">
-                    <Button.ContentTemplate>
-                      <DataTemplate>
-                        <TextBlock Text="{Binding}"
-                                   Foreground="#F3F6FB"
-                                   TextTrimming="CharacterEllipsis"
-                                   MaxWidth="300" />
-                      </DataTemplate>
-                    </Button.ContentTemplate>
-                    <Button.Style>
-                      <Style TargetType="Button" BasedOn="{StaticResource WorkspaceActionButtonStyle}">
+                  <Grid Height="28">
+                    <Grid.Style>
+                      <Style TargetType="Grid">
                         <Style.Triggers>
-                          <DataTrigger Binding="{Binding HasArticles}" Value="False">
+                          <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                              <Condition Binding="{Binding HasArticles}" Value="False" />
+                              <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}, Path=Tag}"
+                                         Value="False" />
+                            </MultiDataTrigger.Conditions>
                             <Setter Property="Visibility" Value="Collapsed" />
-                          </DataTrigger>
+                          </MultiDataTrigger>
                         </Style.Triggers>
                       </Style>
-                    </Button.Style>
-                  </Button>
+                    </Grid.Style>
+                    <Button Content="{Binding Caption}"
+                            ToolTip="{Binding CopyText}"
+                            Height="24"
+                            Padding="7,4"
+                            Margin="0,0,5,0"
+                            VerticalAlignment="Center"
+                            Click="QuickCopyButton_Click">
+                      <Button.ContentTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding}"
+                                     Foreground="#F3F6FB"
+                                     TextTrimming="CharacterEllipsis"
+                                     MaxWidth="300" />
+                        </DataTemplate>
+                      </Button.ContentTemplate>
+                      <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource WorkspaceActionButtonStyle}">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSelectedForEditing}" Value="True">
+                              <Setter Property="Background" Value="#3D526D91" />
+                              <Setter Property="BorderBrush" Value="#8AA7D2" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Button.Style>
+                    </Button>
+                  </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-          </StackPanel>
+          </Grid>
         </Border>
 
         <Grid Grid.Row="2" Margin="0,6,0,0">
@@ -917,7 +931,6 @@
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
                   <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
@@ -926,17 +939,10 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <StackPanel>
-                    <TextBlock Text="Настройка быстрого копирования"
-                               Foreground="#F3F6FB"
-                               FontSize="16"
-                               FontWeight="SemiBold" />
-                    <TextBlock Text="Выберите кнопку и отметьте статьи для копирования"
-                               Foreground="#9BA9BC"
-                               FontSize="10"
-                               TextWrapping="Wrap"
-                               Margin="0,3,8,0" />
-                  </StackPanel>
+                  <TextBlock Text="Настройка быстрого копирования"
+                             Foreground="#F3F6FB"
+                             FontSize="16"
+                             FontWeight="SemiBold" />
                   <Button Grid.Column="1"
                           Style="{StaticResource HeaderButtonStyle}"
                           Content="&#xE8BB;"
@@ -950,55 +956,13 @@
                           Click="CloseQuickCopyEditorButton_Click" />
                 </Grid>
 
-                <StackPanel Grid.Row="1" Margin="0,0,0,10">
-                  <TextBlock Text="Кнопки"
-                             Foreground="#B8C3D1"
-                             FontSize="10"
-                             Margin="0,0,0,4" />
-                  <ItemsControl x:Name="QuickCopyButtonSelector">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <WrapPanel />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <Button Content="{Binding Caption}"
-                                ToolTip="{Binding Caption}"
-                                Padding="7,4"
-                                Margin="0,0,5,4"
-                                Click="QuickCopySelectorButton_Click">
-                          <Button.ContentTemplate>
-                            <DataTemplate>
-                              <TextBlock Text="{Binding}"
-                                         Foreground="#F3F6FB"
-                                         TextTrimming="CharacterEllipsis"
-                                         MaxWidth="135" />
-                            </DataTemplate>
-                          </Button.ContentTemplate>
-                          <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource WorkspaceActionButtonStyle}">
-                              <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsSelectedForEditing}" Value="True">
-                                  <Setter Property="Background" Value="#3D526D91" />
-                                  <Setter Property="BorderBrush" Value="#8AA7D2" />
-                                </DataTrigger>
-                              </Style.Triggers>
-                            </Style>
-                          </Button.Style>
-                        </Button>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-
-                <Grid Grid.Row="2" Margin="0,0,0,7">
+                <Grid Grid.Row="1" Margin="0,0,0,7">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBlock x:Name="QuickCopySelectedButtonText"
-                             Text="Выберите кнопку"
+                             Text=""
                              Foreground="#E7EDF6"
                              FontSize="12"
                              FontWeight="SemiBold"
@@ -1013,7 +977,7 @@
                 </Grid>
 
                 <TextBox x:Name="QuickCopyArticleFilterTextBox"
-                         Grid.Row="3"
+                         Grid.Row="2"
                          Style="{StaticResource EditorTextBoxStyle}"
                          Height="30"
                          Padding="7,4"
@@ -1021,7 +985,7 @@
                          AutomationProperties.Name="Фильтр статей для быстрого копирования"
                          TextChanged="QuickCopyArticleFilterTextBox_TextChanged" />
 
-                <Grid Grid.Row="4" Margin="0,7,0,0">
+                <Grid Grid.Row="3" Margin="0,7,0,0">
                   <Border x:Name="QuickCopyArticlesListBorder"
                           Background="#44141B26"
                           BorderBrush="#405064"
@@ -1045,7 +1009,7 @@
                     </ScrollViewer>
                   </Border>
                   <TextBlock x:Name="QuickCopyEditorHintText"
-                             Text="Выберите кнопку выше, чтобы настроить её состав."
+                             Text="Нажмите кнопку копирования выше, чтобы настроить её состав."
                              Foreground="#8795A9"
                              FontSize="11"
                              TextWrapping="Wrap"
