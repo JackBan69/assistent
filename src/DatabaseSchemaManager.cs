@@ -39,7 +39,6 @@ internal sealed class DatabaseSchemaManager
                 Stars INTEGER NULL CHECK (Stars >= 1 AND Stars <= 5),
                 SortOrder INTEGER NOT NULL DEFAULT 0,
                 Body TEXT NOT NULL DEFAULT '',
-                Punishment TEXT NULL,
                 ArticleLink TEXT NOT NULL DEFAULT '',
                 Arrest TEXT NOT NULL DEFAULT '',
                 Fine TEXT NOT NULL DEFAULT '',
@@ -105,7 +104,6 @@ internal sealed class DatabaseSchemaManager
 
         EnsureArticleColumn(connection, "ArticleType", "TEXT NULL");
         EnsureArticleColumn(connection, "Stars", "INTEGER NULL CHECK (Stars >= 1 AND Stars <= 5)");
-        EnsureArticleColumn(connection, "Punishment", "TEXT NULL");
         EnsureArticleColumn(connection, "ArticleLink", "TEXT NOT NULL DEFAULT ''");
         EnsureArticleColumn(connection, "Arrest", "TEXT NOT NULL DEFAULT ''");
         EnsureArticleColumn(connection, "Fine", "TEXT NOT NULL DEFAULT ''");
@@ -125,6 +123,7 @@ internal sealed class DatabaseSchemaManager
             migrateOrder.ExecuteNonQuery();
         }
 
+        DropArticleColumn(connection, "Punishment");
         MigrateLegacyQuickCopyArticles(connection);
     }
 
@@ -230,6 +229,31 @@ internal sealed class DatabaseSchemaManager
         alter.CommandText = $"ALTER TABLE Articles ADD COLUMN {columnName} {definition};";
         alter.ExecuteNonQuery();
         return true;
+    }
+
+    private static void DropArticleColumn(SqliteConnection connection, string columnName)
+    {
+        var columnExists = false;
+        using (var check = connection.CreateCommand())
+        {
+            check.CommandText = "PRAGMA table_info(Articles);";
+            using var reader = check.ExecuteReader();
+            while (reader.Read())
+            {
+                if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
+                {
+                    columnExists = true;
+                    break;
+                }
+            }
+        }
+
+        if (columnExists)
+        {
+            using var alter = connection.CreateCommand();
+            alter.CommandText = $"ALTER TABLE Articles DROP COLUMN {columnName};";
+            alter.ExecuteNonQuery();
+        }
     }
 
     private static bool EnsureAppSettingsColumn(SqliteConnection connection, string columnName, string definition)

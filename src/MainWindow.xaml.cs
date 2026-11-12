@@ -510,24 +510,6 @@ public partial class MainWindow : Window
         ViewFinePanel.Visibility = hasFine ? Visibility.Visible : Visibility.Collapsed;
         ViewFineText.Text = fine;
 
-        var legacyPunishment = node?.Punishment ?? string.Empty;
-        var hasLegacyPunishment = usesPenalties && !hasArrest && !hasFine &&
-                                  !string.IsNullOrWhiteSpace(legacyPunishment);
-        ViewLegacyPunishmentPanel.Visibility = hasLegacyPunishment
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        ViewLegacyPunishmentText.Text = legacyPunishment;
-    }
-
-    private void UpdateLegacyPunishmentHint(ArticleNode? node)
-    {
-        var legacyPunishment = node?.Punishment ?? string.Empty;
-        LegacyPunishmentHintText.Text = string.IsNullOrWhiteSpace(legacyPunishment)
-            ? string.Empty
-            : $"Старое общее наказание сохранено: {legacyPunishment}";
-        LegacyPunishmentHintText.Visibility = node?.UsesPenalties != true || string.IsNullOrWhiteSpace(legacyPunishment)
-            ? Visibility.Collapsed
-            : Visibility.Visible;
     }
 
     private void ViewLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
@@ -1278,7 +1260,6 @@ public partial class MainWindow : Window
                 _selectedNode.ArticleLink = articleLink ?? string.Empty;
                 _selectedNode.Arrest = arrest ?? string.Empty;
                 _selectedNode.Fine = fine ?? string.Empty;
-                UpdateLegacyPunishmentHint(_selectedNode);
             }
             else
             {
@@ -1393,7 +1374,6 @@ public partial class MainWindow : Window
         ArrestTextBox.Text = node?.Arrest ?? string.Empty;
         FineTextBox.Text = node?.Fine ?? string.Empty;
         ArticleBodyTextBox.Text = node?.Body ?? string.Empty;
-        UpdateLegacyPunishmentHint(node);
         _pendingStars = isArticle ? node!.Stars : null;
         UpdateStarButtons();
         ArticleTypeComboBox.SelectedIndex = node?.ArticleType switch

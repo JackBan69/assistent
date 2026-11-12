@@ -57,25 +57,24 @@ internal sealed class DatabaseJsonService
             command.Transaction = transaction;
             command.CommandText = """
                 SELECT DocumentId, Title, ArticleNumber, ArticleType, Stars, SortOrder,
-                       Body, Punishment, ArticleLink, Arrest, Fine
+                       Body, ArticleLink, Arrest, Fine
                 FROM Articles
                 ORDER BY DocumentId, SortOrder, Id;
                 """;
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                var arrest = reader.IsDBNull(9) ? null : reader.GetString(9);
-                var fine = reader.IsDBNull(10) ? null : reader.GetString(10);
+                var arrest = reader.IsDBNull(8) ? null : reader.GetString(8);
+                var fine = reader.IsDBNull(9) ? null : reader.GetString(9);
                 articlesByDocumentId[reader.GetInt64(0)].Add(new ContentRepository.DatabaseExportArticleNested(
                     reader.GetString(1),
                     reader.GetString(2),
                     reader.IsDBNull(3) ? null : reader.GetString(3),
                     reader.IsDBNull(4) ? null : reader.GetInt32(4),
                     reader.GetInt32(5),
-                    reader.GetString(6),
-                    reader.IsDBNull(7) ? null : reader.GetString(7))
+                    reader.GetString(6))
                 {
-                    Link = reader.GetString(8),
+                    Link = reader.GetString(7),
                     Arrest = string.IsNullOrWhiteSpace(arrest) ? null : arrest,
                     Fine = string.IsNullOrWhiteSpace(fine) ? null : fine
                 });
@@ -231,10 +230,10 @@ internal sealed class DatabaseJsonService
             insertArticle.CommandText = """
                 INSERT INTO Articles (
                     DocumentId, Title, ArticleNumber, ArticleType, Stars, SortOrder,
-                    Body, Punishment, CreatedUtc, UpdatedUtc)
+                    Body, CreatedUtc, UpdatedUtc)
                 VALUES (
                     $documentId, $title, $number, $articleType, $stars, $sortOrder,
-                    $body, $punishment, $createdUtc, $updatedUtc);
+                    $body, $createdUtc, $updatedUtc);
                 """;
             var documentIdParameter = insertArticle.Parameters.Add("$documentId", SqliteType.Integer);
             var titleParameter = insertArticle.Parameters.Add("$title", SqliteType.Text);
@@ -243,7 +242,6 @@ internal sealed class DatabaseJsonService
             var starsParameter = insertArticle.Parameters.Add("$stars", SqliteType.Integer);
             var sortOrderParameter = insertArticle.Parameters.Add("$sortOrder", SqliteType.Integer);
             var bodyParameter = insertArticle.Parameters.Add("$body", SqliteType.Text);
-            var punishmentParameter = insertArticle.Parameters.Add("$punishment", SqliteType.Text);
             var createdUtcParameter = insertArticle.Parameters.Add("$createdUtc", SqliteType.Text);
             var updatedUtcParameter = insertArticle.Parameters.Add("$updatedUtc", SqliteType.Text);
 
@@ -259,7 +257,6 @@ internal sealed class DatabaseJsonService
                 starsParameter.Value = (object?)article.Stars ?? DBNull.Value;
                 sortOrderParameter.Value = article.SortOrder;
                 bodyParameter.Value = article.Body ?? string.Empty;
-                punishmentParameter.Value = (object?)article.Punishment ?? DBNull.Value;
                 createdUtcParameter.Value = now;
                 updatedUtcParameter.Value = now;
                 insertArticle.ExecuteNonQuery();
@@ -398,10 +395,10 @@ internal sealed class DatabaseJsonService
         insertArticle.CommandText = """
             INSERT INTO Articles (
                 DocumentId, Title, ArticleNumber, ArticleType, Stars, SortOrder,
-                Body, Punishment, ArticleLink, Arrest, Fine, CreatedUtc, UpdatedUtc)
+                Body, ArticleLink, Arrest, Fine, CreatedUtc, UpdatedUtc)
             VALUES (
                 $documentId, $title, $number, $articleType, $stars, $sortOrder,
-                $body, $punishment, $articleLink, $arrest, $fine, $createdUtc, $updatedUtc);
+                $body, $articleLink, $arrest, $fine, $createdUtc, $updatedUtc);
             """;
         var articleDocumentIdParameter = insertArticle.Parameters.Add("$documentId", SqliteType.Integer);
         var articleTitleParameter = insertArticle.Parameters.Add("$title", SqliteType.Text);
@@ -410,7 +407,6 @@ internal sealed class DatabaseJsonService
         var starsParameter = insertArticle.Parameters.Add("$stars", SqliteType.Integer);
         var sortOrderParameter = insertArticle.Parameters.Add("$sortOrder", SqliteType.Integer);
         var bodyParameter = insertArticle.Parameters.Add("$body", SqliteType.Text);
-        var punishmentParameter = insertArticle.Parameters.Add("$punishment", SqliteType.Text);
         var articleLinkParameter = insertArticle.Parameters.Add("$articleLink", SqliteType.Text);
         var arrestParameter = insertArticle.Parameters.Add("$arrest", SqliteType.Text);
         var fineParameter = insertArticle.Parameters.Add("$fine", SqliteType.Text);
@@ -442,7 +438,6 @@ internal sealed class DatabaseJsonService
                 starsParameter.Value = (object?)article.Stars ?? DBNull.Value;
                 sortOrderParameter.Value = article.SortOrder;
                 bodyParameter.Value = article.Body ?? string.Empty;
-                punishmentParameter.Value = (object?)article.Punishment ?? DBNull.Value;
                 articleLinkParameter.Value = article.Link ?? string.Empty;
                 arrestParameter.Value = article.Arrest ?? string.Empty;
                 fineParameter.Value = article.Fine ?? string.Empty;

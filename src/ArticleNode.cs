@@ -16,7 +16,6 @@ public sealed class ArticleNode : INotifyPropertyChanged
     private string _articleNumber;
     private string? _articleType;
     private int? _stars;
-    private string _punishment;
     private string _arrest;
     private string _fine;
     private bool _isBookmarked;
@@ -33,7 +32,6 @@ public sealed class ArticleNode : INotifyPropertyChanged
         string articleNumber = "",
         string? articleType = null,
         int? stars = null,
-        string punishment = "",
         string shortName = "",
         string documentShortName = "",
         string documentLink = "",
@@ -57,7 +55,6 @@ public sealed class ArticleNode : INotifyPropertyChanged
         _articleNumber = articleNumber;
         _articleType = articleType;
         _stars = stars;
-        _punishment = punishment;
         _arrest = arrest;
         _fine = fine;
         _isBookmarked = isBookmarked;
@@ -181,12 +178,6 @@ public sealed class ArticleNode : INotifyPropertyChanged
     public IReadOnlyList<RatingStar> TreeStars => Enumerable.Range(1, 5)
         .Select(index => new RatingStar(Stars is int stars && index <= stars))
         .ToArray();
-
-    public string Punishment
-    {
-        get => _punishment;
-        set => SetField(ref _punishment, value);
-    }
 
     public string Arrest
     {

@@ -650,23 +650,6 @@
                                    Style="{StaticResource SelectableViewTextBoxStyle}" />
                         </StackPanel>
                       </Border>
-                      <Border x:Name="ViewLegacyPunishmentPanel"
-                              Background="#332A3544"
-                              BorderBrush="#39495C"
-                              BorderThickness="1"
-                              CornerRadius="8"
-                              Padding="9"
-                              Margin="0,7,0,0"
-                              Visibility="Collapsed">
-                        <StackPanel>
-                          <TextBlock Text="Наказание (старый формат)"
-                                     Foreground="#B8C3D1"
-                                     FontSize="10"
-                                     Margin="0,0,0,4" />
-                          <TextBox x:Name="ViewLegacyPunishmentText"
-                                   Style="{StaticResource SelectableViewTextBoxStyle}" />
-                        </StackPanel>
-                      </Border>
                     </StackPanel>
                   </StackPanel>
                 </ScrollViewer>
@@ -876,13 +859,6 @@
                              VerticalScrollBarVisibility="Auto"
                              HorizontalScrollBarVisibility="Disabled"
                              TextChanged="EditorTextBox_TextChanged" />
-                    <TextBlock x:Name="LegacyPunishmentHintText"
-                               Foreground="#D9C187"
-                               FontSize="10"
-                               TextWrapping="Wrap"
-                               Margin="0,8,0,0"
-                               Visibility="Collapsed" />
-
                     <TextBlock Text="Ссылка на статью (необязательно)"
                                Foreground="#B8C3D1"
                                FontSize="10"

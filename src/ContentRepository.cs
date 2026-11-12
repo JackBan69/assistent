@@ -60,7 +60,7 @@ public sealed partial class ContentRepository
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT Id, DocumentId, ArticleNumber, Title, ArticleType, Stars, Body, Punishment,
+                SELECT Id, DocumentId, ArticleNumber, Title, ArticleType, Stars, Body,
                        ArticleLink, Arrest, Fine
                 FROM Articles
                 ORDER BY DocumentId, SortOrder, Id;
@@ -89,13 +89,12 @@ public sealed partial class ContentRepository
                     articleNumber: articleNumber,
                     articleType: reader.IsDBNull(4) ? null : reader.GetString(4),
                     stars: reader.IsDBNull(5) ? null : reader.GetInt32(5),
-                    punishment: reader.IsDBNull(7) ? string.Empty : reader.GetString(7),
                     documentShortName: string.IsNullOrWhiteSpace(document.ShortName)
                         ? document.Name
                         : document.ShortName,
-                    articleLink: reader.GetString(8),
-                    arrest: reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
-                    fine: reader.IsDBNull(10) ? string.Empty : reader.GetString(10),
+                    articleLink: reader.GetString(7),
+                    arrest: reader.IsDBNull(8) ? string.Empty : reader.GetString(8),
+                    fine: reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
                     usesArticleType: document.UsesArticleType,
                     usesPenalties: document.UsesPenalties));
             }

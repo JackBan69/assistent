@@ -25,7 +25,6 @@ public sealed partial class ContentRepository
         int? Stars,
         int SortOrder,
         string Body,
-        string? Punishment,
         string CreatedUtc,
         string UpdatedUtc);
 
@@ -52,8 +51,7 @@ public sealed partial class ContentRepository
         string? Type,
         int? Stars,
         int SortOrder,
-        string Body,
-        string? Punishment)
+        string Body)
     {
         public string? Link { get; init; }
         public string? Arrest { get; init; }
