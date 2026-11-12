@@ -795,6 +795,8 @@
                         <ComboBoxItem Content="Р" Tag="Р" />
                         <ComboBoxItem Content="Ф" Tag="Ф" />
                         <ComboBoxItem Content="Р/Ф" Tag="Р/Ф" />
+                        <ComboBoxItem Content="ФИН" Tag="ФИН" ToolTip="Финансовые" />
+                        <ComboBoxItem Content="В" Tag="В" ToolTip="Военные" />
                       </ComboBox>
                       <TextBlock Grid.Column="4"
                                  Text="Звёзды"

@@ -1381,6 +1381,8 @@ public partial class MainWindow : Window
             "Р" or "Региональная" => 1,
             "Ф" or "Федеральная" => 2,
             "Р/Ф" or "Обе" or "Федеральная и региональная" => 3,
+            "ФИН" => 4,
+            "В" => 5,
             _ => 0
         };
         EditorHeading.Text = node?.Type ?? "Редактор";
