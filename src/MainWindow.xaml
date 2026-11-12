@@ -116,41 +116,6 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">
-          <StackPanel x:Name="EditActionsPanel"
-                      Orientation="Horizontal"
-                      Visibility="Collapsed">
-            <Button x:Name="AddDocumentButton"
-                    Style="{StaticResource WorkspaceActionButtonStyle}"
-                    Content="＋  Документ"
-                    ToolTip="Создать документ"
-                    Click="AddDocumentButton_Click" />
-            <Button x:Name="AddArticleButton"
-                    Style="{StaticResource WorkspaceActionButtonStyle}"
-                    Content="＋  Статья"
-                    ToolTip="Создать статью внутри выбранного документа"
-                    IsEnabled="False"
-                    Click="AddArticleButton_Click" />
-            <Button x:Name="MoveNodeUpButton"
-                    Style="{StaticResource WorkspaceActionButtonStyle}"
-                    Content="↑"
-                    Width="28"
-                    Height="28"
-                    Padding="0"
-                    FontSize="15"
-                    ToolTip="Переместить выбранный документ или статью выше"
-                    IsEnabled="False"
-                    Click="MoveNodeUpButton_Click" />
-            <Button x:Name="MoveNodeDownButton"
-                    Style="{StaticResource WorkspaceActionButtonStyle}"
-                    Content="↓"
-                    Width="28"
-                    Height="28"
-                    Padding="0"
-                    FontSize="15"
-                    ToolTip="Переместить выбранный документ или статью ниже"
-                    IsEnabled="False"
-                    Click="MoveNodeDownButton_Click" />
-          </StackPanel>
           <StackPanel HorizontalAlignment="Right"
                       Orientation="Horizontal"
                       VerticalAlignment="Center">
@@ -283,35 +248,78 @@
                 </TextBlock>
               </Grid>
 
-              <ItemsControl x:Name="BookmarkButtonsPanel"
-                            Grid.Row="1"
+              <ScrollViewer Grid.Row="1"
                             Margin="7,0,7,4"
-                            Visibility="Collapsed">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <WrapPanel />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Button Content="{Binding BookmarkLabel}"
+                            HorizontalScrollBarVisibility="Auto"
+                            VerticalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                  <StackPanel x:Name="EditActionsPanel"
+                              Orientation="Horizontal"
+                              Visibility="Collapsed">
+                    <Button x:Name="AddDocumentButton"
                             Style="{StaticResource WorkspaceActionButtonStyle}"
-                            Padding="7,4"
-                            Margin="0,0,5,3"
-                            ToolTip="{Binding Name}"
-                            Click="BookmarkDocumentButton_Click">
-                      <Button.ContentTemplate>
-                        <DataTemplate>
-                          <TextBlock Text="{Binding}"
-                                     Foreground="#F3F6FB"
-                                     TextTrimming="CharacterEllipsis"
-                                     MaxWidth="160" />
-                        </DataTemplate>
-                      </Button.ContentTemplate>
-                    </Button>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+                            Content="＋  Документ"
+                            ToolTip="Создать документ"
+                            Click="AddDocumentButton_Click" />
+                    <Button x:Name="AddArticleButton"
+                            Style="{StaticResource WorkspaceActionButtonStyle}"
+                            Content="＋  Статья"
+                            ToolTip="Создать статью внутри выбранного документа"
+                            IsEnabled="False"
+                            Click="AddArticleButton_Click" />
+                    <Button x:Name="MoveNodeUpButton"
+                            Style="{StaticResource WorkspaceActionButtonStyle}"
+                            Content="↑"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            FontSize="15"
+                            ToolTip="Переместить выбранный документ или статью выше"
+                            IsEnabled="False"
+                            Click="MoveNodeUpButton_Click" />
+                    <Button x:Name="MoveNodeDownButton"
+                            Style="{StaticResource WorkspaceActionButtonStyle}"
+                            Content="↓"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            FontSize="15"
+                            ToolTip="Переместить выбранный документ или статью ниже"
+                            IsEnabled="False"
+                            Click="MoveNodeDownButton_Click" />
+                  </StackPanel>
+
+                  <ItemsControl x:Name="BookmarkButtonsPanel"
+                                Margin="0"
+                                Visibility="Collapsed">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Content="{Binding BookmarkLabel}"
+                                Style="{StaticResource WorkspaceActionButtonStyle}"
+                                Padding="7,4"
+                                Margin="0,0,5,0"
+                                ToolTip="{Binding Name}"
+                                Click="BookmarkDocumentButton_Click">
+                          <Button.ContentTemplate>
+                            <DataTemplate>
+                              <TextBlock Text="{Binding}"
+                                         Foreground="#F3F6FB"
+                                         TextTrimming="CharacterEllipsis"
+                                         MaxWidth="160" />
+                            </DataTemplate>
+                          </Button.ContentTemplate>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
 
               <TreeView x:Name="ArticleTree"
                         Grid.Row="2"
