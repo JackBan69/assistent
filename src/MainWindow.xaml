@@ -3,9 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Assistent"
         Title="Assistent"
-        Width="760"
+        Width="1160"
         Height="520"
-        MinWidth="520"
+        MinWidth="1040"
         MinHeight="340"
         ResizeMode="CanResizeWithGrip"
         WindowStartupLocation="CenterScreen"
@@ -16,6 +16,9 @@
         Opacity="0.94"
         Topmost="True"
         ShowInTaskbar="True">
+  <Window.Resources>
+    <local:TreeContentWidthConverter x:Key="TreeContentWidthConverter" />
+  </Window.Resources>
   <Border Background="#E61B222D"
           BorderBrush="#667E91A8"
           BorderThickness="1"
@@ -219,8 +222,8 @@
 
         <Grid Grid.Row="2" Margin="0,6,0,0">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1.05*" />
-            <ColumnDefinition Width="1.4*" />
+            <ColumnDefinition Width="1.9*" />
+            <ColumnDefinition Width="1*" />
           </Grid.ColumnDefinitions>
 
           <Border Grid.Column="0"
@@ -230,6 +233,7 @@
                   CornerRadius="10">
             <Grid Grid.IsSharedSizeScope="True">
               <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -335,11 +339,45 @@
                 </StackPanel>
               </ScrollViewer>
 
+              <Grid Grid.Row="2" Margin="28,0,8,3">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleMainColumn" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleArrestStarsColumn" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleFineColumn" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleLicensesColumn" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Статья / кодекс / тип"
+                           Foreground="#8696A9"
+                           FontSize="10"
+                           Margin="3,0,8,0" />
+                <TextBlock Grid.Column="1"
+                           Text="Краткое название"
+                           Foreground="#8696A9"
+                           FontSize="10"
+                           Margin="3,0,8,0" />
+                <TextBlock Grid.Column="2"
+                           Text="Арест / звёзды"
+                           Foreground="#8696A9"
+                           FontSize="10"
+                           Margin="3,0,8,0" />
+                <TextBlock Grid.Column="3"
+                           Text="Штраф"
+                           Foreground="#8696A9"
+                           FontSize="10"
+                           Margin="3,0,8,0" />
+                <TextBlock Grid.Column="4"
+                           Text="Лицензии"
+                           Foreground="#8696A9"
+                           FontSize="10"
+                           Margin="3,0,0,0" />
+              </Grid>
+
               <TreeView x:Name="ArticleTree"
-                        Grid.Row="2"
+                        Grid.Row="3"
                         Background="Transparent"
                         BorderThickness="0"
-                        Padding="6,4"
+                        Padding="6,2"
                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                         SelectedItemChanged="ArticleTree_SelectedItemChanged">
                 <TreeView.Resources>
@@ -353,86 +391,114 @@
                                  Color="#FFF5F7FC" />
                   <HierarchicalDataTemplate DataType="{x:Type local:ArticleNode}"
                                             ItemsSource="{Binding Children}">
-                    <Grid MinHeight="30" Margin="0,0,0,0">
+                    <Grid MinHeight="24" Margin="0,0,0,0">
                       <Border x:Name="DocumentTitleContainer"
                               Padding="3,0"
                               Visibility="Collapsed">
                         <TextBlock x:Name="DocumentTitleText"
                                    Text="{Binding Name}"
                                    Foreground="#E7EDF6"
-                                   FontSize="11"
+                                   FontSize="12"
                                    VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" />
                       </Border>
-                      <Grid x:Name="ArticleInfoGrid" VerticalAlignment="Stretch">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleMainColumn" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleTypeColumn" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleStarsColumn" />
-                        </Grid.ColumnDefinitions>
-                        <Border Padding="3,0"
-                                MaxWidth="150">
-                          <Grid VerticalAlignment="Center">
-                            <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="Auto" />
-                              <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Name}"
-                                       Foreground="#F3F6FB"
-                                       FontSize="10"
-                                       FontWeight="SemiBold"
-                                       MaxWidth="54"
-                                       VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="1"
-                                       Text="{Binding DocumentShortName}"
-                                       Foreground="#AEBBCD"
-                                       FontSize="9"
-                                       Margin="3,0,3,0"
-                                       VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" />
-                          </Grid>
-                        </Border>
-                        <Border Grid.Column="1"
-                                BorderThickness="0">
-                          <Border x:Name="ArticleTypeBadge"
-                                  Background="#26374454"
-                                  BorderBrush="#334D6074"
-                                  BorderThickness="1"
-                                  CornerRadius="5"
-                                  Padding="3,1"
-                                  HorizontalAlignment="Left"
+                    <Grid x:Name="ArticleInfoGrid"
+                          Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type TreeView}}, Converter={StaticResource TreeContentWidthConverter}, ConverterParameter=50}"
+                          VerticalAlignment="Center">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleMainColumn" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleArrestStarsColumn" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleFineColumn" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleLicensesColumn" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0"
+                                  Orientation="Horizontal"
+                                  Margin="3,0,8,0"
                                   VerticalAlignment="Center">
-                            <Border.Style>
-                              <Style TargetType="Border">
-                                <Style.Triggers>
-                                  <DataTrigger Binding="{Binding ArticleType}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                  </DataTrigger>
-                                  <DataTrigger Binding="{Binding ArticleType}" Value="">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                  </DataTrigger>
-                                  <DataTrigger Binding="{Binding UsesArticleType}" Value="False">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                  </DataTrigger>
-                                </Style.Triggers>
-                              </Style>
-                            </Border.Style>
-                            <TextBlock Text="{Binding ArticleType}"
-                                       Foreground="#B8C8D9"
-                                       FontSize="8" />
-                          </Border>
+                        <TextBlock Text="{Binding Name}"
+                                   Foreground="#F3F6FB"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   MaxWidth="58"
+                                   Margin="0,0,5,0"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding DocumentShortName}"
+                                   Foreground="#AEBBCD"
+                                   FontSize="10"
+                                   MaxWidth="95"
+                                   Margin="0,0,5,0"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding DocumentShortName}" />
+                        <Border x:Name="ArticleTypeBadge"
+                                Background="#26374454"
+                                BorderBrush="#334D6074"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="3,1"
+                                VerticalAlignment="Center">
+                          <Border.Style>
+                            <Style TargetType="Border">
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding ArticleType}" Value="{x:Null}">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ArticleType}" Value="">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding UsesArticleType}" Value="False">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </Border.Style>
+                          <TextBlock Text="{Binding ArticleType}"
+                                     Foreground="#B8C8D9"
+                                     FontSize="10" />
                         </Border>
-                        <Border Grid.Column="2"
-                                BorderThickness="0">
-                          <ItemsControl ItemsSource="{Binding TreeStars}"
-                                        Margin="3,0,0,0"
-                                        VerticalAlignment="Center">
+                      </StackPanel>
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding ArticleShortTitle}"
+                                 Foreground="#D3DCE8"
+                                 FontSize="10"
+                                 Margin="3,0,8,0"
+                                 HorizontalAlignment="Stretch"
+                                 VerticalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding ArticleShortTitle}" />
+                      <StackPanel Grid.Column="2"
+                                  Orientation="Horizontal"
+                                  Margin="3,0,8,0"
+                                  VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TreeArrestText}"
+                                   Foreground="#D1A6A9"
+                                   FontSize="10"
+                                   MaxWidth="70"
+                                   Margin="0,0,5,0"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Arrest}">
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                              <Setter Property="Visibility" Value="Collapsed" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasTreeArrest}" Value="True">
+                                  <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding TreeStars}"
+                                      VerticalAlignment="Center">
                           <ItemsControl.Style>
                             <Style TargetType="ItemsControl">
+                              <Setter Property="Visibility" Value="Collapsed" />
                               <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasTreeStars}" Value="False">
-                                  <Setter Property="Visibility" Value="Collapsed" />
+                                <DataTrigger Binding="{Binding HasTreeStars}" Value="True">
+                                  <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                               </Style.Triggers>
                             </Style>
@@ -446,7 +512,7 @@
                             <DataTemplate>
                               <TextBlock Text="{Binding Symbol}"
                                          FontFamily="Segoe UI Symbol"
-                                         FontSize="10">
+                                         FontSize="13">
                                 <TextBlock.Style>
                                   <Style TargetType="TextBlock">
                                     <Setter Property="Foreground" Value="#8795A9" />
@@ -460,9 +526,58 @@
                               </TextBlock>
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </Border>
-                      </Grid>
+                        </ItemsControl>
+                      </StackPanel>
+                      <TextBlock Grid.Column="3"
+                                 Text="{Binding TreeFineText}"
+                                 Foreground="#D8C18F"
+                                 FontSize="10"
+                                 MaxWidth="75"
+                                 Margin="3,0,8,0"
+                                 VerticalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding Fine}">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding HasTreeFine}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                      <ItemsControl Grid.Column="4"
+                                    ItemsSource="{Binding TreeLicenseIcons}"
+                                    Margin="3,0,0,0"
+                                    VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border Width="19"
+                                    Height="19"
+                                    Margin="0,0,1,0"
+                                    Background="#262A3544"
+                                    BorderBrush="#4D63758B"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    ToolTip="{Binding ToolTip}"
+                                    AutomationProperties.Name="{Binding ToolTip}">
+                              <TextBlock Text="{Binding Symbol}"
+                                         FontFamily="Segoe UI Emoji"
+                                         FontSize="13"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Center" />
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Grid>
                     </Grid>
                     <HierarchicalDataTemplate.Triggers>
                       <DataTrigger Binding="{Binding DocumentId}" Value="{x:Null}">
@@ -475,7 +590,7 @@
                   <Setter Property="Background" Value="Transparent" />
                     <Setter Property="Foreground" Value="#E7EDF6" />
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                    <Setter Property="Padding" Value="2,2" />
+                    <Setter Property="Padding" Value="0" />
                     <Setter Property="Margin" Value="0" />
                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                   <Style.Triggers>
@@ -491,7 +606,7 @@
                 </TreeView.Resources>
               </TreeView>
               <TextBlock x:Name="EmptyTreeText"
-                         Grid.Row="2"
+                         Grid.Row="3"
                          Text="Документов пока нет&#x0a;Добавьте первый документ кнопкой выше"
                          Foreground="#8696A9"
                          FontSize="11"
@@ -937,6 +1052,15 @@
                         <Button Style="{StaticResource StarRatingButtonStyle}" Width="20" Tag="5" Content="☆" ToolTip="5 из 5" Click="StarButton_Click" />
                       </StackPanel>
                     </Grid>
+
+                    <TextBlock Text="Краткое название статьи (необязательно)"
+                               Foreground="#B8C3D1"
+                               FontSize="10"
+                               Margin="0,6,0,3" />
+                    <TextBox x:Name="ArticleShortTitleTextBox"
+                             Style="{StaticResource EditorTextBoxStyle}"
+                             IsEnabled="False"
+                             TextChanged="EditorTextBox_TextChanged" />
 
                     <TextBlock Text="Содержимое статьи"
                                Foreground="#B8C3D1"

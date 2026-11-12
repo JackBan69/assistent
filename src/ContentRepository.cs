@@ -66,7 +66,7 @@ public sealed partial class ContentRepository
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT Id, DocumentId, ArticleNumber, Title, ArticleType, Stars, Body,
+                SELECT Id, DocumentId, ArticleNumber, ShortTitle, Title, ArticleType, Stars, Body,
                        ArticleLink, Arrest, Fine, WeaponLicenseConfiscated,
                        DriverLicenseConfiscated, HuntingLicenseConfiscated,
                        WaterTransportLicenseConfiscated, AirTransportLicenseConfiscated,
@@ -86,7 +86,7 @@ public sealed partial class ContentRepository
                 var articleNumber = reader.GetString(2);
                 if (string.IsNullOrWhiteSpace(articleNumber))
                 {
-                    articleNumber = reader.GetString(3);
+                    articleNumber = reader.GetString(4);
                 }
 
                 document.Children.Add(new ArticleNode(
@@ -94,16 +94,17 @@ public sealed partial class ContentRepository
                     documentId,
                     string.IsNullOrWhiteSpace(articleNumber) ? "Новая статья" : articleNumber,
                     "Статья",
-                    body: reader.GetString(6),
+                    body: reader.GetString(7),
                     articleNumber: articleNumber,
-                    articleType: reader.IsDBNull(4) ? null : reader.GetString(4),
-                    stars: reader.IsDBNull(5) ? null : reader.GetInt32(5),
+                    articleShortTitle: reader.GetString(3),
+                    articleType: reader.IsDBNull(5) ? null : reader.GetString(5),
+                    stars: reader.IsDBNull(6) ? null : reader.GetInt32(6),
                     documentShortName: string.IsNullOrWhiteSpace(document.ShortName)
                         ? document.Name
                         : document.ShortName,
-                    articleLink: reader.GetString(7),
-                    arrest: reader.IsDBNull(8) ? string.Empty : reader.GetString(8),
-                    fine: reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
+                    articleLink: reader.GetString(8),
+                    arrest: reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
+                    fine: reader.IsDBNull(10) ? string.Empty : reader.GetString(10),
                     usesArticleType: document.UsesArticleType,
                     usesPenalties: document.UsesPenalties,
                     usesWeaponLicense: document.UsesWeaponLicense,
@@ -112,12 +113,12 @@ public sealed partial class ContentRepository
                     usesWaterTransportLicense: document.UsesWaterTransportLicense,
                     usesAirTransportLicense: document.UsesAirTransportLicense,
                     usesAttorneyLicense: document.UsesAttorneyLicense,
-                    weaponLicenseConfiscated: reader.GetInt64(10) != 0,
-                    driverLicenseConfiscated: reader.GetInt64(11) != 0,
-                    huntingLicenseConfiscated: reader.GetInt64(12) != 0,
-                    waterTransportLicenseConfiscated: reader.GetInt64(13) != 0,
-                    airTransportLicenseConfiscated: reader.GetInt64(14) != 0,
-                    attorneyLicenseConfiscated: reader.GetInt64(15) != 0));
+                    weaponLicenseConfiscated: reader.GetInt64(11) != 0,
+                    driverLicenseConfiscated: reader.GetInt64(12) != 0,
+                    huntingLicenseConfiscated: reader.GetInt64(13) != 0,
+                    waterTransportLicenseConfiscated: reader.GetInt64(14) != 0,
+                    airTransportLicenseConfiscated: reader.GetInt64(15) != 0,
+                    attorneyLicenseConfiscated: reader.GetInt64(16) != 0));
             }
         }
 
@@ -489,7 +490,8 @@ public sealed partial class ContentRepository
         bool huntingLicenseConfiscated = false,
         bool waterTransportLicenseConfiscated = false,
         bool airTransportLicenseConfiscated = false,
-        bool attorneyLicenseConfiscated = false)
+        bool attorneyLicenseConfiscated = false,
+        string? articleShortTitle = null)
     {
         var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
         using var connection = OpenConnection();
@@ -501,6 +503,7 @@ public sealed partial class ContentRepository
                 UPDATE Articles
                 SET Title = $title,
                     ArticleNumber = $title,
+                    ShortTitle = $articleShortTitle,
                     ArticleType = $articleType,
                     Stars = $stars,
                     Body = $body,
@@ -517,6 +520,9 @@ public sealed partial class ContentRepository
                 WHERE Id = $id AND DocumentId = $documentId;
                 """;
             command.Parameters.AddWithValue("$documentId", documentId);
+            command.Parameters.AddWithValue("$articleShortTitle", string.IsNullOrWhiteSpace(articleShortTitle)
+                ? string.Empty
+                : articleShortTitle.Trim());
             command.Parameters.AddWithValue("$articleType", (object?)articleType ?? DBNull.Value);
             command.Parameters.AddWithValue("$stars", (object?)stars ?? DBNull.Value);
             command.Parameters.AddWithValue("$body", body);

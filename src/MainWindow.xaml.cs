@@ -45,7 +45,7 @@ public partial class MainWindow : Window
         _repository = new ContentRepository();
         _appSettings = _repository.LoadSettings();
         _isEditMode = _appSettings.EditMode;
-        Width = _appSettings.WindowWidth;
+        Width = Math.Max(_appSettings.WindowWidth, MinWidth);
         Height = _appSettings.WindowHeight;
         Topmost = _appSettings.AlwaysOnTop;
         Opacity = Math.Clamp(_appSettings.Opacity, 0.35, 1.0);
@@ -1075,6 +1075,7 @@ public partial class MainWindow : Window
         return ContainsFilter(node.Name, filter) ||
                ContainsFilter(node.ShortName, filter) ||
                ContainsFilter(node.ArticleNumber, filter) ||
+               ContainsFilter(node.ArticleShortTitle, filter) ||
                ContainsFilter(node.SearchLine, filter) ||
                ContainsFilter(node.DocumentShortName, filter) ||
                (node.UsesArticleType && ContainsFilter(node.ArticleType, filter));
@@ -1233,6 +1234,7 @@ public partial class MainWindow : Window
         var isArticle = _selectedNode.DocumentId is not null;
         var title = isArticle ? ArticleNumberTextBox.Text.Trim() : NameTextBox.Text.Trim();
         var shortTitle = isArticle ? null : ShortNameTextBox.Text.Trim();
+        var articleShortTitle = isArticle ? ArticleShortTitleTextBox.Text.Trim() : null;
         var documentLink = isArticle ? null : DocumentLinkTextBox.Text.Trim();
         var isBookmarked = !isArticle && BookmarkCheckBox.IsChecked == true;
         var usesArticleType = !isArticle && UsesArticleTypeCheckBox.IsChecked == true;
@@ -1293,12 +1295,14 @@ public partial class MainWindow : Window
                 usesWeaponLicense, usesDriverLicense, usesHuntingLicense, usesWaterTransportLicense,
                 usesAirTransportLicense, usesAttorneyLicense,
                 weaponLicenseConfiscated, driverLicenseConfiscated, huntingLicenseConfiscated,
-                waterTransportLicenseConfiscated, airTransportLicenseConfiscated, attorneyLicenseConfiscated);
+                waterTransportLicenseConfiscated, airTransportLicenseConfiscated, attorneyLicenseConfiscated,
+                articleShortTitle: articleShortTitle);
             _selectedNode.Name = title;
             if (isArticle)
             {
                 _selectedNode.Body = body;
                 _selectedNode.ArticleNumber = title;
+                _selectedNode.ArticleShortTitle = articleShortTitle ?? string.Empty;
                 _selectedNode.ArticleType = articleType;
                 _selectedNode.Stars = stars;
                 _selectedNode.ArticleLink = articleLink ?? string.Empty;
@@ -1406,6 +1410,7 @@ public partial class MainWindow : Window
         UsesAirTransportLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
         UsesAttorneyLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
         ArticleNumberTextBox.IsEnabled = isArticle && _isEditMode;
+        ArticleShortTitleTextBox.IsEnabled = isArticle && _isEditMode;
         ArticleLinkTextBox.IsEnabled = isArticle && _isEditMode;
         var showWeaponLicense = isArticle && node!.UsesWeaponLicense;
         var showDriverLicense = isArticle && node!.UsesDriverLicense;
@@ -1466,6 +1471,7 @@ public partial class MainWindow : Window
         UsesAirTransportLicenseCheckBox.IsChecked = isDocument && node!.UsesAirTransportLicense;
         UsesAttorneyLicenseCheckBox.IsChecked = isDocument && node!.UsesAttorneyLicense;
         ArticleNumberTextBox.Text = node?.ArticleNumber ?? string.Empty;
+        ArticleShortTitleTextBox.Text = node?.ArticleShortTitle ?? string.Empty;
         ArticleLinkTextBox.Text = node?.ArticleLink ?? string.Empty;
         WeaponLicenseCheckBox.IsChecked = isArticle && node!.WeaponLicenseConfiscated;
         DriverLicenseCheckBox.IsChecked = isArticle && node!.DriverLicenseConfiscated;

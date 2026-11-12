@@ -63,6 +63,7 @@ public sealed partial class ContentRepository
         int SortOrder,
         string Body)
     {
+        public string? ShortTitle { get; init; }
         public string? Link { get; init; }
         public string? Arrest { get; init; }
         public string? Fine { get; init; }

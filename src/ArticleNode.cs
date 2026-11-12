@@ -14,6 +14,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
     private string _body;
     private bool _isExpanded;
     private string _articleNumber;
+    private string _articleShortTitle;
     private string? _articleType;
     private int? _stars;
     private string _arrest;
@@ -42,6 +43,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
         string body = "",
         bool isExpanded = false,
         string articleNumber = "",
+        string articleShortTitle = "",
         string? articleType = null,
         int? stars = null,
         string shortName = "",
@@ -77,6 +79,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
         _body = body;
         _isExpanded = isExpanded;
         _articleNumber = articleNumber;
+        _articleShortTitle = articleShortTitle;
         _articleType = articleType;
         _stars = stars;
         _arrest = arrest;
@@ -143,43 +146,50 @@ public sealed class ArticleNode : INotifyPropertyChanged
     public bool UsesPenalties
     {
         get => _usesPenalties;
-        set => SetField(ref _usesPenalties, value);
+        set
+        {
+            if (SetField(ref _usesPenalties, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasTreeArrest)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasTreeFine)));
+            }
+        }
     }
 
     public bool UsesWeaponLicense
     {
         get => _usesWeaponLicense;
-        set => SetField(ref _usesWeaponLicense, value);
+        set => SetTreeLicenseField(ref _usesWeaponLicense, value);
     }
 
     public bool UsesDriverLicense
     {
         get => _usesDriverLicense;
-        set => SetField(ref _usesDriverLicense, value);
+        set => SetTreeLicenseField(ref _usesDriverLicense, value);
     }
 
     public bool UsesHuntingLicense
     {
         get => _usesHuntingLicense;
-        set => SetField(ref _usesHuntingLicense, value);
+        set => SetTreeLicenseField(ref _usesHuntingLicense, value);
     }
 
     public bool UsesWaterTransportLicense
     {
         get => _usesWaterTransportLicense;
-        set => SetField(ref _usesWaterTransportLicense, value);
+        set => SetTreeLicenseField(ref _usesWaterTransportLicense, value);
     }
 
     public bool UsesAirTransportLicense
     {
         get => _usesAirTransportLicense;
-        set => SetField(ref _usesAirTransportLicense, value);
+        set => SetTreeLicenseField(ref _usesAirTransportLicense, value);
     }
 
     public bool UsesAttorneyLicense
     {
         get => _usesAttorneyLicense;
-        set => SetField(ref _usesAttorneyLicense, value);
+        set => SetTreeLicenseField(ref _usesAttorneyLicense, value);
     }
 
     public string DocumentLink
@@ -224,7 +234,19 @@ public sealed class ArticleNode : INotifyPropertyChanged
         }
     }
 
-    public string SearchLine => $"{ArticleNumber} {Body}".Trim();
+    public string ArticleShortTitle
+    {
+        get => _articleShortTitle;
+        set
+        {
+            if (SetField(ref _articleShortTitle, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SearchLine)));
+            }
+        }
+    }
+
+    public string SearchLine => $"{ArticleNumber} {ArticleShortTitle} {Body}".Trim();
 
     public string? ArticleType
     {
@@ -254,49 +276,110 @@ public sealed class ArticleNode : INotifyPropertyChanged
     public string Arrest
     {
         get => _arrest;
-        set => SetField(ref _arrest, value);
+        set
+        {
+            if (SetField(ref _arrest, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasTreeArrest)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TreeArrestText)));
+            }
+        }
     }
+
+    public bool HasTreeArrest => UsesPenalties && !string.IsNullOrWhiteSpace(Arrest);
+
+    public string TreeArrestText => Arrest.Trim();
 
     public string Fine
     {
         get => _fine;
-        set => SetField(ref _fine, value);
+        set
+        {
+            if (SetField(ref _fine, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasTreeFine)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TreeFineText)));
+            }
+        }
     }
+
+    public bool HasTreeFine => UsesPenalties && !string.IsNullOrWhiteSpace(Fine);
+
+    public string TreeFineText => Fine.Trim();
 
     public bool WeaponLicenseConfiscated
     {
         get => _weaponLicenseConfiscated;
-        set => SetField(ref _weaponLicenseConfiscated, value);
+        set => SetTreeLicenseField(ref _weaponLicenseConfiscated, value);
     }
 
     public bool DriverLicenseConfiscated
     {
         get => _driverLicenseConfiscated;
-        set => SetField(ref _driverLicenseConfiscated, value);
+        set => SetTreeLicenseField(ref _driverLicenseConfiscated, value);
     }
 
     public bool HuntingLicenseConfiscated
     {
         get => _huntingLicenseConfiscated;
-        set => SetField(ref _huntingLicenseConfiscated, value);
+        set => SetTreeLicenseField(ref _huntingLicenseConfiscated, value);
     }
 
     public bool WaterTransportLicenseConfiscated
     {
         get => _waterTransportLicenseConfiscated;
-        set => SetField(ref _waterTransportLicenseConfiscated, value);
+        set => SetTreeLicenseField(ref _waterTransportLicenseConfiscated, value);
     }
 
     public bool AirTransportLicenseConfiscated
     {
         get => _airTransportLicenseConfiscated;
-        set => SetField(ref _airTransportLicenseConfiscated, value);
+        set => SetTreeLicenseField(ref _airTransportLicenseConfiscated, value);
     }
 
     public bool AttorneyLicenseConfiscated
     {
         get => _attorneyLicenseConfiscated;
-        set => SetField(ref _attorneyLicenseConfiscated, value);
+        set => SetTreeLicenseField(ref _attorneyLicenseConfiscated, value);
+    }
+
+    public IReadOnlyList<TreeLicenseIcon> TreeLicenseIcons
+    {
+        get
+        {
+            var icons = new List<TreeLicenseIcon>(6);
+            if (UsesWeaponLicense && WeaponLicenseConfiscated)
+            {
+                icons.Add(new TreeLicenseIcon("🔫", "Изъята лицензия на оружие"));
+            }
+
+            if (UsesDriverLicense && DriverLicenseConfiscated)
+            {
+                icons.Add(new TreeLicenseIcon("🚗", "Изъяты водительские права"));
+            }
+
+            if (UsesHuntingLicense && HuntingLicenseConfiscated)
+            {
+                icons.Add(new TreeLicenseIcon("🦌", "Изъята лицензия на охоту"));
+            }
+
+            if (UsesWaterTransportLicense && WaterTransportLicenseConfiscated)
+            {
+                icons.Add(new TreeLicenseIcon("🛥", "Изъята лицензия на водный транспорт"));
+            }
+
+            if (UsesAirTransportLicense && AirTransportLicenseConfiscated)
+            {
+                icons.Add(new TreeLicenseIcon("✈", "Изъята лицензия на воздушный транспорт"));
+            }
+
+            if (UsesAttorneyLicense && AttorneyLicenseConfiscated)
+            {
+                icons.Add(new TreeLicenseIcon("⚖", "Изъята лицензия адвоката"));
+            }
+
+            return icons;
+        }
     }
 
     public bool IsExpanded
@@ -320,9 +403,22 @@ public sealed class ArticleNode : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         return true;
     }
+
+    private bool SetTreeLicenseField(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
+    {
+        if (!SetField(ref field, value, propertyName))
+        {
+            return false;
+        }
+
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TreeLicenseIcons)));
+        return true;
+    }
 }
 
 public sealed record RatingStar(bool IsFilled)
 {
     public string Symbol => IsFilled ? "★" : "☆";
 }
+
+public sealed record TreeLicenseIcon(string Symbol, string ToolTip);

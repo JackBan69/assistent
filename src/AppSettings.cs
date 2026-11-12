@@ -13,6 +13,6 @@ public sealed record AppSettings(
         ClickThrough: false,
         Opacity: 0.94,
         EditMode: false,
-        WindowWidth: 760,
+        WindowWidth: 1160,
         WindowHeight: 520);
 }

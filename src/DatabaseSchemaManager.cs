@@ -41,6 +41,7 @@ internal sealed class DatabaseSchemaManager
                 DocumentId INTEGER NOT NULL,
                 Title TEXT NOT NULL DEFAULT '',
                 ArticleNumber TEXT NOT NULL DEFAULT '',
+                ShortTitle TEXT NOT NULL DEFAULT '',
                 ArticleType TEXT NULL,
                 Stars INTEGER NULL CHECK (Stars >= 1 AND Stars <= 5),
                 SortOrder INTEGER NOT NULL DEFAULT 0,
@@ -83,7 +84,7 @@ internal sealed class DatabaseSchemaManager
                 ClickThrough INTEGER NOT NULL DEFAULT 0,
                 Opacity REAL NOT NULL DEFAULT 0.94,
                 EditMode INTEGER NOT NULL DEFAULT 0,
-                WindowWidth REAL NOT NULL DEFAULT 760,
+                WindowWidth REAL NOT NULL DEFAULT 1160,
                 WindowHeight REAL NOT NULL DEFAULT 520
             );
             """;
@@ -122,6 +123,7 @@ internal sealed class DatabaseSchemaManager
         }
 
         EnsureArticleColumn(connection, "ArticleType", "TEXT NULL");
+        EnsureArticleColumn(connection, "ShortTitle", "TEXT NOT NULL DEFAULT ''");
         EnsureArticleColumn(connection, "Stars", "INTEGER NULL CHECK (Stars >= 1 AND Stars <= 5)");
         EnsureArticleColumn(connection, "ArticleLink", "TEXT NOT NULL DEFAULT ''");
         EnsureArticleColumn(connection, "Arrest", "TEXT NOT NULL DEFAULT ''");
@@ -132,7 +134,7 @@ internal sealed class DatabaseSchemaManager
         EnsureArticleColumn(connection, "WaterTransportLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
         EnsureArticleColumn(connection, "AirTransportLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
         EnsureArticleColumn(connection, "AttorneyLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
-        EnsureAppSettingsColumn(connection, "WindowWidth", "REAL NOT NULL DEFAULT 760");
+        EnsureAppSettingsColumn(connection, "WindowWidth", "REAL NOT NULL DEFAULT 1160");
         EnsureAppSettingsColumn(connection, "WindowHeight", "REAL NOT NULL DEFAULT 520");
         if (EnsureArticleColumn(connection, "SortOrder", "INTEGER NOT NULL DEFAULT 0"))
         {
