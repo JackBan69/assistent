@@ -1228,12 +1228,37 @@
                              FontWeight="SemiBold"
                              VerticalAlignment="Center"
                              TextTrimming="CharacterEllipsis" />
-                  <Button x:Name="DeleteQuickCopyButtonControl"
-                          Grid.Column="1"
-                          Style="{StaticResource DangerButtonStyle}"
-                          Content="Удалить кнопку"
-                          IsEnabled="False"
-                          Click="DeleteQuickCopyButton_Click" />
+                  <StackPanel Grid.Column="1"
+                              Orientation="Horizontal"
+                              VerticalAlignment="Center">
+                    <Button x:Name="MoveQuickCopyButtonLeftControl"
+                            Style="{StaticResource WorkspaceActionButtonStyle}"
+                            Content="←"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            Margin="0,0,4,0"
+                            ToolTip="Переместить кнопку копирования влево"
+                            AutomationProperties.Name="Переместить кнопку копирования влево"
+                            IsEnabled="False"
+                            Click="MoveQuickCopyButtonLeft_Click" />
+                    <Button x:Name="MoveQuickCopyButtonRightControl"
+                            Style="{StaticResource WorkspaceActionButtonStyle}"
+                            Content="→"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            Margin="0,0,6,0"
+                            ToolTip="Переместить кнопку копирования вправо"
+                            AutomationProperties.Name="Переместить кнопку копирования вправо"
+                            IsEnabled="False"
+                            Click="MoveQuickCopyButtonRight_Click" />
+                    <Button x:Name="DeleteQuickCopyButtonControl"
+                            Style="{StaticResource DangerButtonStyle}"
+                            Content="Удалить кнопку"
+                            IsEnabled="False"
+                            Click="DeleteQuickCopyButton_Click" />
+                  </StackPanel>
                 </Grid>
 
                 <TextBox x:Name="QuickCopyArticleFilterTextBox"

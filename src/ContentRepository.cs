@@ -258,6 +258,57 @@ public sealed partial class ContentRepository
         command.ExecuteNonQuery();
     }
 
+    public bool MoveQuickCopyButton(long buttonId, int offset)
+    {
+        if (offset is not (-1 or 1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(offset), "Смещение должно быть -1 или 1.");
+        }
+
+        using var connection = OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        var buttonIds = new List<long>();
+
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = "SELECT Id FROM QuickCopyButtons ORDER BY SortOrder, Id;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                buttonIds.Add(reader.GetInt64(0));
+            }
+        }
+
+        var currentIndex = buttonIds.IndexOf(buttonId);
+        var targetIndex = currentIndex + offset;
+        if (currentIndex < 0 || targetIndex < 0 || targetIndex >= buttonIds.Count)
+        {
+            return false;
+        }
+
+        (buttonIds[currentIndex], buttonIds[targetIndex]) =
+            (buttonIds[targetIndex], buttonIds[currentIndex]);
+
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = "UPDATE QuickCopyButtons SET SortOrder = $sortOrder WHERE Id = $id;";
+            var orderParameter = command.Parameters.Add("$sortOrder", SqliteType.Integer);
+            var idParameter = command.Parameters.Add("$id", SqliteType.Integer);
+
+            for (var index = 0; index < buttonIds.Count; index++)
+            {
+                orderParameter.Value = index;
+                idParameter.Value = buttonIds[index];
+                command.ExecuteNonQuery();
+            }
+        }
+
+        transaction.Commit();
+        return true;
+    }
+
     public void SaveSettings(AppSettings settings)
     {
         using var connection = OpenConnection();

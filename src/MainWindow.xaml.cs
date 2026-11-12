@@ -203,6 +203,47 @@ public partial class MainWindow : Window
         }
     }
 
+    private void MoveQuickCopyButtonLeft_Click(object sender, RoutedEventArgs e)
+    {
+        MoveSelectedQuickCopyButton(-1);
+    }
+
+    private void MoveQuickCopyButtonRight_Click(object sender, RoutedEventArgs e)
+    {
+        MoveSelectedQuickCopyButton(1);
+    }
+
+    private void MoveSelectedQuickCopyButton(int offset)
+    {
+        if (!_isEditMode || _selectedQuickCopyButton is not QuickCopyButton quickCopyButton)
+        {
+            return;
+        }
+
+        var currentIndex = _quickCopyButtons.IndexOf(quickCopyButton);
+        var targetIndex = currentIndex + offset;
+        if (currentIndex < 0 || targetIndex < 0 || targetIndex >= _quickCopyButtons.Count)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!_repository.MoveQuickCopyButton(quickCopyButton.Id, offset))
+            {
+                return;
+            }
+
+            _quickCopyButtons.Move(currentIndex, targetIndex);
+            UpdateQuickCopyButtonMoveControls();
+            SaveStatusText.Text = "Порядок кнопок копирования изменён";
+        }
+        catch (Exception exception)
+        {
+            ShowDatabaseError(exception);
+        }
+    }
+
     private void AddQuickCopyButtonModel(QuickCopyButtonData data)
     {
         var articles = _treeNodes.SelectMany(document => document.Children).ToList();
@@ -224,6 +265,7 @@ public partial class MainWindow : Window
             ? string.Empty
             : $"Статьи в кнопке: {quickCopyButton.Caption}";
         DeleteQuickCopyButtonControl.IsEnabled = quickCopyButton is not null;
+        UpdateQuickCopyButtonMoveControls();
         var hasArticles = quickCopyButton?.ArticleOptions.Count > 0;
         QuickCopyArticleFilterTextBox.IsEnabled = hasArticles;
         QuickCopyArticleFilterTextBox.Visibility = hasArticles == true
@@ -240,6 +282,17 @@ public partial class MainWindow : Window
         }
 
         UpdateQuickCopyEditorHint();
+    }
+
+    private void UpdateQuickCopyButtonMoveControls()
+    {
+        var buttonIndex = _selectedQuickCopyButton is null
+            ? -1
+            : _quickCopyButtons.IndexOf(_selectedQuickCopyButton);
+        MoveQuickCopyButtonLeftControl.IsEnabled = _isEditMode && buttonIndex > 0;
+        MoveQuickCopyButtonRightControl.IsEnabled = _isEditMode &&
+            buttonIndex >= 0 &&
+            buttonIndex < _quickCopyButtons.Count - 1;
     }
 
     private bool QuickCopyArticleMatchesFilter(object item)
