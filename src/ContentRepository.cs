@@ -36,7 +36,7 @@ public sealed partial class ContentRepository
 
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink FROM Documents ORDER BY SortOrder, Id;";
+            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked FROM Documents ORDER BY SortOrder, Id;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -48,7 +48,8 @@ public sealed partial class ContentRepository
                     type: "Документ",
                     isExpanded: true,
                     shortName: reader.GetString(2),
-                    documentLink: reader.GetString(3));
+                    documentLink: reader.GetString(3),
+                    isBookmarked: reader.GetInt64(4) != 0);
                 documents.Add(document);
                 documentsById.Add(id, document);
             }
@@ -425,7 +426,8 @@ public sealed partial class ContentRepository
         string? documentLink = null,
         string? articleLink = null,
         string? arrest = null,
-        string? fine = null)
+        string? fine = null,
+        bool isBookmarked = false)
     {
         var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
         using var connection = OpenConnection();
@@ -467,6 +469,7 @@ public sealed partial class ContentRepository
                 SET Title = $title,
                     ShortTitle = $shortTitle,
                     DocumentLink = $documentLink,
+                    IsBookmarked = $isBookmarked,
                     UpdatedUtc = $now
                 WHERE Id = $id;
                 """;
@@ -476,6 +479,7 @@ public sealed partial class ContentRepository
             command.Parameters.AddWithValue("$documentLink", string.IsNullOrWhiteSpace(documentLink)
                 ? string.Empty
                 : documentLink.Trim());
+            command.Parameters.AddWithValue("$isBookmarked", isBookmarked ? 1 : 0);
         }
 
         command.Parameters.AddWithValue("$id", node.Id);

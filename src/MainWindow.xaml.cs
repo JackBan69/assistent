@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<ArticleNode> _treeNodes = [];
     private readonly ObservableCollection<QuickCopyButton> _quickCopyButtons = [];
     private ICollectionView? _documentsView;
+    private ICollectionView? _bookmarkDocumentsView;
     private ICollectionView? _quickCopyArticlesView;
     private AppSettings _appSettings = AppSettings.Default;
     private ArticleNode? _selectedNode;
@@ -68,6 +69,11 @@ public partial class MainWindow : Window
 
         _documentsView = CollectionViewSource.GetDefaultView(_treeNodes);
         ArticleTree.ItemsSource = _documentsView;
+        var bookmarkDocumentsSource = new CollectionViewSource { Source = _treeNodes };
+        _bookmarkDocumentsView = bookmarkDocumentsSource.View;
+        _bookmarkDocumentsView.Filter = item => item is ArticleNode { IsBookmarked: true };
+        BookmarkButtonsPanel.ItemsSource = _bookmarkDocumentsView;
+        UpdateBookmarkVisibility();
         UpdateEmptyTreeState();
         UpdateModePanels();
         UpdateModeControls();
@@ -714,6 +720,8 @@ public partial class MainWindow : Window
         {
             _treeNodes.Add(document);
         }
+        _bookmarkDocumentsView?.Refresh();
+        UpdateBookmarkVisibility();
 
         ArticleNode? selectedNode = null;
         if (selectedDocumentId is long documentId)
@@ -980,6 +988,41 @@ public partial class MainWindow : Window
         ApplyTreeFilter();
     }
 
+    private void BookmarkCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        MarkEditorDirty();
+    }
+
+    private void BookmarkDocumentButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ArticleNode document } ||
+            document.DocumentId is not null ||
+            !TryLeaveCurrentNode())
+        {
+            return;
+        }
+
+        TreeFilterTextBox.Clear();
+
+        var wasRestoringSelection = _isRestoringSelection;
+        _isRestoringSelection = true;
+        try
+        {
+            foreach (var item in _treeNodes)
+            {
+                item.IsExpanded = ReferenceEquals(item, document);
+            }
+        }
+        finally
+        {
+            _isRestoringSelection = wasRestoringSelection;
+        }
+
+        SelectTreeItem(document);
+        SetEditorNode(document);
+        SaveStatusText.Text = string.Empty;
+    }
+
     private void ApplyTreeFilter()
     {
         if (_documentsView is null)
@@ -1162,6 +1205,8 @@ public partial class MainWindow : Window
             else
             {
                 _treeNodes.Remove(node);
+                _bookmarkDocumentsView?.Refresh();
+                UpdateBookmarkVisibility();
             }
 
             RefreshQuickCopyArticleOptions();
@@ -1186,6 +1231,7 @@ public partial class MainWindow : Window
         var title = isArticle ? ArticleNumberTextBox.Text.Trim() : NameTextBox.Text.Trim();
         var shortTitle = isArticle ? null : ShortNameTextBox.Text.Trim();
         var documentLink = isArticle ? null : DocumentLinkTextBox.Text.Trim();
+        var isBookmarked = !isArticle && BookmarkCheckBox.IsChecked == true;
         var articleLink = isArticle ? ArticleLinkTextBox.Text.Trim() : null;
         var arrest = isArticle ? ArrestTextBox.Text.Trim() : null;
         var fine = isArticle ? FineTextBox.Text.Trim() : null;
@@ -1226,7 +1272,7 @@ public partial class MainWindow : Window
         try
         {
             _repository.Save(_selectedNode, title, body, articleType, stars, shortTitle,
-                documentLink, articleLink, arrest, fine);
+                documentLink, articleLink, arrest, fine, isBookmarked);
             _selectedNode.Name = title;
             if (isArticle)
             {
@@ -1243,11 +1289,15 @@ public partial class MainWindow : Window
             {
                 _selectedNode.ShortName = shortTitle ?? string.Empty;
                 _selectedNode.DocumentLink = documentLink ?? string.Empty;
+                _selectedNode.IsBookmarked = isBookmarked;
                 var documentLabel = string.IsNullOrWhiteSpace(shortTitle) ? title : shortTitle;
                 foreach (var article in _selectedNode.Children)
                 {
                     article.DocumentShortName = documentLabel;
                 }
+
+                _bookmarkDocumentsView?.Refresh();
+                UpdateBookmarkVisibility();
             }
             UpdateViewNode(_selectedNode);
             _isDirty = false;
@@ -1304,6 +1354,7 @@ public partial class MainWindow : Window
         NameTextBox.IsEnabled = isDocument && _isEditMode;
         ShortNameTextBox.IsEnabled = isDocument && _isEditMode;
         DocumentLinkTextBox.IsEnabled = isDocument && _isEditMode;
+        BookmarkCheckBox.IsEnabled = isDocument && _isEditMode;
         ArticleNumberTextBox.IsEnabled = isArticle && _isEditMode;
         ArticleLinkTextBox.IsEnabled = isArticle && _isEditMode;
         ArrestTextBox.IsEnabled = isArticle && _isEditMode;
@@ -1316,6 +1367,7 @@ public partial class MainWindow : Window
         NameTextBox.Text = node?.Name ?? string.Empty;
         ShortNameTextBox.Text = node?.ShortName ?? string.Empty;
         DocumentLinkTextBox.Text = node?.DocumentLink ?? string.Empty;
+        BookmarkCheckBox.IsChecked = isDocument && node!.IsBookmarked;
         ArticleNumberTextBox.Text = node?.ArticleNumber ?? string.Empty;
         ArticleLinkTextBox.Text = node?.ArticleLink ?? string.Empty;
         ArrestTextBox.Text = node?.Arrest ?? string.Empty;
@@ -1332,6 +1384,7 @@ public partial class MainWindow : Window
             _ => 0
         };
         EditorHeading.Text = node?.Type ?? "Редактор";
+        EditorHintText.Visibility = isDocument ? Visibility.Collapsed : Visibility.Visible;
         EditorSaveStatusText.Text = string.Empty;
 
         if (node is null)
@@ -1341,7 +1394,6 @@ public partial class MainWindow : Window
         }
         else if (node.DocumentId is null)
         {
-            EditorHintText.Text = "Документ · изменения сохраняются в локальную базу";
             AddArticleButton.IsEnabled = _isEditMode;
         }
         else
@@ -1438,6 +1490,13 @@ public partial class MainWindow : Window
         {
             EmptyTreeText.Visibility = Visibility.Collapsed;
         }
+    }
+
+    private void UpdateBookmarkVisibility()
+    {
+        BookmarkButtonsPanel.Visibility = _bookmarkDocumentsView?.IsEmpty == false
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void ShowDatabaseError(Exception exception)

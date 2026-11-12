@@ -30,11 +30,11 @@ internal sealed class DatabaseJsonService
         using var connection = OpenConnection();
         using var transaction = connection.BeginTransaction();
 
-        var documentRows = new List<(long Id, string Title, string ShortTitle, string Link)>();
+        var documentRows = new List<(long Id, string Title, string ShortTitle, string Link, bool IsBookmarked)>();
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink FROM Documents ORDER BY SortOrder, Id;";
+            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked FROM Documents ORDER BY SortOrder, Id;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -42,13 +42,14 @@ internal sealed class DatabaseJsonService
                     reader.GetInt64(0),
                     reader.GetString(1),
                     reader.GetString(2),
-                    reader.GetString(3)));
+                    reader.GetString(3),
+                    reader.GetInt64(4) != 0));
             }
         }
 
         var articlesByDocumentId = documentRows.ToDictionary(
             document => document.Id,
-            _ => new List<ContentRepository.DatabaseExportArticleV4>());
+            _ => new List<ContentRepository.DatabaseExportArticleNested>());
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -63,7 +64,7 @@ internal sealed class DatabaseJsonService
             {
                 var arrest = reader.IsDBNull(9) ? null : reader.GetString(9);
                 var fine = reader.IsDBNull(10) ? null : reader.GetString(10);
-                articlesByDocumentId[reader.GetInt64(0)].Add(new ContentRepository.DatabaseExportArticleV4(
+                articlesByDocumentId[reader.GetInt64(0)].Add(new ContentRepository.DatabaseExportArticleNested(
                     reader.GetString(1),
                     reader.GetString(2),
                     reader.IsDBNull(3) ? null : reader.GetString(3),
@@ -81,21 +82,22 @@ internal sealed class DatabaseJsonService
 
         transaction.Commit();
 
-        var documents = new List<ContentRepository.DatabaseExportDocumentV4>(documentRows.Count);
+        var documents = new List<ContentRepository.DatabaseExportDocumentNested>(documentRows.Count);
         foreach (var document in documentRows)
         {
-            documents.Add(new ContentRepository.DatabaseExportDocumentV4(
+            documents.Add(new ContentRepository.DatabaseExportDocumentNested(
                 document.Title,
                 document.ShortTitle,
                 articlesByDocumentId[document.Id])
             {
-                Link = document.Link
+                Link = document.Link,
+                IsBookmarked = document.IsBookmarked
             });
         }
 
-        var export = new ContentRepository.DatabaseExportPayloadV4(
+        var export = new ContentRepository.DatabaseExportPayloadNested(
             Format: "Assistent.DatabaseExport",
-            SchemaVersion: 4,
+            SchemaVersion: 5,
             ExportedAtUtc: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
             Documents: documents);
 
@@ -105,7 +107,7 @@ internal sealed class DatabaseJsonService
     public (int DocumentsCreated, int ArticlesCreated) ImportFromJson(string json)
     {
         var schemaVersion = ReadSchemaVersion(json);
-        if (schemaVersion is 2 or 3 or 4)
+        if (schemaVersion is 2 or 3 or 4 or 5)
         {
             return ImportNestedDocumentsFromJson(json, schemaVersion);
         }
@@ -293,10 +295,10 @@ internal sealed class DatabaseJsonService
 
     private (int DocumentsCreated, int ArticlesCreated) ImportNestedDocumentsFromJson(string json, int schemaVersion)
     {
-        ContentRepository.DatabaseExportPayloadV4? payload;
+        ContentRepository.DatabaseExportPayloadNested? payload;
         try
         {
-            payload = JsonSerializer.Deserialize<ContentRepository.DatabaseExportPayloadV4>(json, ImportJsonOptions);
+            payload = JsonSerializer.Deserialize<ContentRepository.DatabaseExportPayloadNested>(json, ImportJsonOptions);
         }
         catch (JsonException exception)
         {
@@ -362,11 +364,12 @@ internal sealed class DatabaseJsonService
 
         insertDocument.Transaction = transaction;
         insertDocument.CommandText = """
-            INSERT INTO Documents (Title, ShortTitle, DocumentLink, SortOrder, CreatedUtc, UpdatedUtc)
+            INSERT INTO Documents (Title, ShortTitle, DocumentLink, IsBookmarked, SortOrder, CreatedUtc, UpdatedUtc)
             VALUES (
                 $title,
                 $shortTitle,
                 $documentLink,
+                $isBookmarked,
                 COALESCE((SELECT MAX(SortOrder) + 1 FROM Documents), 0),
                 $createdUtc,
                 $updatedUtc);
@@ -374,6 +377,7 @@ internal sealed class DatabaseJsonService
         var documentTitleParameter = insertDocument.Parameters.Add("$title", SqliteType.Text);
         var shortTitleParameter = insertDocument.Parameters.Add("$shortTitle", SqliteType.Text);
         var documentLinkParameter = insertDocument.Parameters.Add("$documentLink", SqliteType.Text);
+        var documentBookmarkParameter = insertDocument.Parameters.Add("$isBookmarked", SqliteType.Integer);
         var documentCreatedUtcParameter = insertDocument.Parameters.Add("$createdUtc", SqliteType.Text);
         var documentUpdatedUtcParameter = insertDocument.Parameters.Add("$updatedUtc", SqliteType.Text);
 
@@ -408,6 +412,7 @@ internal sealed class DatabaseJsonService
             documentTitleParameter.Value = document.Title;
             shortTitleParameter.Value = document.ShortTitle ?? string.Empty;
             documentLinkParameter.Value = document.Link ?? string.Empty;
+            documentBookmarkParameter.Value = document.IsBookmarked ? 1 : 0;
             documentCreatedUtcParameter.Value = now;
             documentUpdatedUtcParameter.Value = now;
             insertDocument.ExecuteNonQuery();

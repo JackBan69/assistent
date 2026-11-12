@@ -252,6 +252,7 @@
             <Grid Grid.IsSharedSizeScope="True">
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
               </Grid.RowDefinitions>
 
@@ -282,8 +283,38 @@
                 </TextBlock>
               </Grid>
 
+              <ItemsControl x:Name="BookmarkButtonsPanel"
+                            Grid.Row="1"
+                            Margin="7,0,7,4"
+                            Visibility="Collapsed">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Content="{Binding BookmarkLabel}"
+                            Style="{StaticResource WorkspaceActionButtonStyle}"
+                            Padding="7,4"
+                            Margin="0,0,5,3"
+                            ToolTip="{Binding Name}"
+                            Click="BookmarkDocumentButton_Click">
+                      <Button.ContentTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding}"
+                                     Foreground="#F3F6FB"
+                                     TextTrimming="CharacterEllipsis"
+                                     MaxWidth="160" />
+                        </DataTemplate>
+                      </Button.ContentTemplate>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
               <TreeView x:Name="ArticleTree"
-                        Grid.Row="1"
+                        Grid.Row="2"
                         Background="Transparent"
                         BorderThickness="0"
                         Padding="6,4"
@@ -435,7 +466,7 @@
                 </TreeView.Resources>
               </TreeView>
               <TextBlock x:Name="EmptyTreeText"
-                         Grid.Row="1"
+                         Grid.Row="2"
                          Text="Документов пока нет&#x0a;Добавьте первый документ кнопкой выше"
                          Foreground="#8696A9"
                          FontSize="11"
@@ -646,6 +677,7 @@
                     <RowDefinition Height="34" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="34" />
+                    <RowDefinition Height="Auto" />
                   </Grid.RowDefinitions>
                   <TextBlock Grid.Row="0"
                              Text="Название документа"
@@ -678,6 +710,16 @@
                            IsEnabled="False"
                            ToolTip="Полная веб-ссылка, например https://example.com/document"
                            TextChanged="EditorTextBox_TextChanged" />
+                  <CheckBox x:Name="BookmarkCheckBox"
+                            Grid.Row="6"
+                            Content="Закладка"
+                            Foreground="#E7EDF6"
+                            FontSize="11"
+                            Margin="0,10,0,0"
+                            IsEnabled="False"
+                            ToolTip="Показывать кнопку перехода к документу под строкой поиска"
+                            Checked="BookmarkCheckBox_Changed"
+                            Unchecked="BookmarkCheckBox_Changed" />
                 </Grid>
 
                 <ScrollViewer x:Name="ArticleEditorPanel"

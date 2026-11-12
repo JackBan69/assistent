@@ -19,6 +19,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
     private string _punishment;
     private string _arrest;
     private string _fine;
+    private bool _isBookmarked;
 
     public ArticleNode(
         long id,
@@ -36,7 +37,8 @@ public sealed class ArticleNode : INotifyPropertyChanged
         string documentLink = "",
         string articleLink = "",
         string arrest = "",
-        string fine = "")
+        string fine = "",
+        bool isBookmarked = false)
     {
         Id = id;
         DocumentId = documentId;
@@ -54,6 +56,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
         _punishment = punishment;
         _arrest = arrest;
         _fine = fine;
+        _isBookmarked = isBookmarked;
     }
 
     public long Id { get; }
@@ -63,13 +66,33 @@ public sealed class ArticleNode : INotifyPropertyChanged
     public string Name
     {
         get => _name;
-        set => SetField(ref _name, value);
+        set
+        {
+            if (SetField(ref _name, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BookmarkLabel)));
+            }
+        }
     }
 
     public string ShortName
     {
         get => _shortName;
-        set => SetField(ref _shortName, value);
+        set
+        {
+            if (SetField(ref _shortName, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BookmarkLabel)));
+            }
+        }
+    }
+
+    public string BookmarkLabel => string.IsNullOrWhiteSpace(ShortName) ? Name : ShortName;
+
+    public bool IsBookmarked
+    {
+        get => _isBookmarked;
+        set => SetField(ref _isBookmarked, value);
     }
 
     public string DocumentLink

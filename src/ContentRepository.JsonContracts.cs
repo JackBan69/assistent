@@ -29,21 +29,22 @@ public sealed partial class ContentRepository
         string CreatedUtc,
         string UpdatedUtc);
 
-    public sealed record DatabaseExportPayloadV4(
+    public sealed record DatabaseExportPayloadNested(
         string Format,
         int SchemaVersion,
         string ExportedAtUtc,
-        IReadOnlyList<DatabaseExportDocumentV4> Documents);
+        IReadOnlyList<DatabaseExportDocumentNested> Documents);
 
-    public sealed record DatabaseExportDocumentV4(
+    public sealed record DatabaseExportDocumentNested(
         string Title,
         string ShortTitle,
-        IReadOnlyList<DatabaseExportArticleV4> Articles)
+        IReadOnlyList<DatabaseExportArticleNested> Articles)
     {
         public string? Link { get; init; }
+        public bool IsBookmarked { get; init; }
     }
 
-    public sealed record DatabaseExportArticleV4(
+    public sealed record DatabaseExportArticleNested(
         string Title,
         string Number,
         string? Type,
