@@ -477,6 +477,22 @@ public partial class MainWindow : Window
 
         ViewContentPanel.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
         ViewContentText.Text = node?.Body ?? string.Empty;
+        var hasWeaponLicense = isArticle && node!.UsesWeaponLicense && node!.WeaponLicenseConfiscated;
+        var hasDriverLicense = isArticle && node!.UsesDriverLicense && node!.DriverLicenseConfiscated;
+        var hasHuntingLicense = isArticle && node!.UsesHuntingLicense && node!.HuntingLicenseConfiscated;
+        var hasWaterTransportLicense = isArticle && node!.UsesWaterTransportLicense && node!.WaterTransportLicenseConfiscated;
+        var hasAirTransportLicense = isArticle && node!.UsesAirTransportLicense && node!.AirTransportLicenseConfiscated;
+        var hasAttorneyLicense = isArticle && node!.UsesAttorneyLicense && node!.AttorneyLicenseConfiscated;
+        ViewWeaponLicenseIcon.Visibility = hasWeaponLicense ? Visibility.Visible : Visibility.Collapsed;
+        ViewDriverLicenseIcon.Visibility = hasDriverLicense ? Visibility.Visible : Visibility.Collapsed;
+        ViewHuntingLicenseIcon.Visibility = hasHuntingLicense ? Visibility.Visible : Visibility.Collapsed;
+        ViewWaterTransportLicenseIcon.Visibility = hasWaterTransportLicense ? Visibility.Visible : Visibility.Collapsed;
+        ViewAirTransportLicenseIcon.Visibility = hasAirTransportLicense ? Visibility.Visible : Visibility.Collapsed;
+        ViewAttorneyLicenseIcon.Visibility = hasAttorneyLicense ? Visibility.Visible : Visibility.Collapsed;
+        ViewLicensesPanel.Visibility = hasWeaponLicense || hasDriverLicense || hasHuntingLicense ||
+                                       hasWaterTransportLicense || hasAirTransportLicense || hasAttorneyLicense
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         ViewMetadataPanel.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
         ViewMetadataPanel.Margin = isArticle ? new Thickness(0) : new Thickness(0, 10, 0, 0);
 
@@ -800,7 +816,9 @@ public partial class MainWindow : Window
         {
             TreeFilterTextBox.Clear();
             document.IsExpanded = true;
-            var article = _repository.AddArticle(document.Id, document.UsesArticleType, document.UsesPenalties);
+            var article = _repository.AddArticle(document.Id, document.UsesArticleType, document.UsesPenalties,
+                document.UsesWeaponLicense, document.UsesDriverLicense, document.UsesHuntingLicense,
+                document.UsesWaterTransportLicense, document.UsesAirTransportLicense, document.UsesAttorneyLicense);
             article.DocumentShortName = string.IsNullOrWhiteSpace(document.ShortName)
                 ? document.Name
                 : document.ShortName;
@@ -968,6 +986,11 @@ public partial class MainWindow : Window
         MarkEditorDirty();
     }
 
+    private void UsesLicenseTypeCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        MarkEditorDirty();
+    }
+
     private void BookmarkDocumentButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: ArticleNode document } ||
@@ -1091,6 +1114,11 @@ public partial class MainWindow : Window
         MarkEditorDirty();
     }
 
+    private void LicenseCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        MarkEditorDirty();
+    }
+
     private void StarButton_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedNode?.DocumentId is null ||
@@ -1209,9 +1237,21 @@ public partial class MainWindow : Window
         var isBookmarked = !isArticle && BookmarkCheckBox.IsChecked == true;
         var usesArticleType = !isArticle && UsesArticleTypeCheckBox.IsChecked == true;
         var usesPenalties = !isArticle && UsesPenaltiesCheckBox.IsChecked == true;
+        var usesWeaponLicense = !isArticle && UsesWeaponLicenseCheckBox.IsChecked == true;
+        var usesDriverLicense = !isArticle && UsesDriverLicenseCheckBox.IsChecked == true;
+        var usesHuntingLicense = !isArticle && UsesHuntingLicenseCheckBox.IsChecked == true;
+        var usesWaterTransportLicense = !isArticle && UsesWaterTransportLicenseCheckBox.IsChecked == true;
+        var usesAirTransportLicense = !isArticle && UsesAirTransportLicenseCheckBox.IsChecked == true;
+        var usesAttorneyLicense = !isArticle && UsesAttorneyLicenseCheckBox.IsChecked == true;
         var articleLink = isArticle ? ArticleLinkTextBox.Text.Trim() : null;
         var arrest = isArticle ? ArrestTextBox.Text.Trim() : null;
         var fine = isArticle ? FineTextBox.Text.Trim() : null;
+        var weaponLicenseConfiscated = isArticle && WeaponLicenseCheckBox.IsChecked == true;
+        var driverLicenseConfiscated = isArticle && DriverLicenseCheckBox.IsChecked == true;
+        var huntingLicenseConfiscated = isArticle && HuntingLicenseCheckBox.IsChecked == true;
+        var waterTransportLicenseConfiscated = isArticle && WaterTransportLicenseCheckBox.IsChecked == true;
+        var airTransportLicenseConfiscated = isArticle && AirTransportLicenseCheckBox.IsChecked == true;
+        var attorneyLicenseConfiscated = isArticle && AttorneyLicenseCheckBox.IsChecked == true;
         var link = isArticle ? articleLink : documentLink;
         var body = isArticle ? ArticleBodyTextBox.Text : string.Empty;
         var articleType = isArticle ? GetSelectedArticleType() : null;
@@ -1249,7 +1289,11 @@ public partial class MainWindow : Window
         try
         {
             _repository.Save(_selectedNode, title, body, articleType, stars, shortTitle,
-                documentLink, articleLink, arrest, fine, isBookmarked, usesArticleType, usesPenalties);
+                documentLink, articleLink, arrest, fine, isBookmarked, usesArticleType, usesPenalties,
+                usesWeaponLicense, usesDriverLicense, usesHuntingLicense, usesWaterTransportLicense,
+                usesAirTransportLicense, usesAttorneyLicense,
+                weaponLicenseConfiscated, driverLicenseConfiscated, huntingLicenseConfiscated,
+                waterTransportLicenseConfiscated, airTransportLicenseConfiscated, attorneyLicenseConfiscated);
             _selectedNode.Name = title;
             if (isArticle)
             {
@@ -1260,6 +1304,12 @@ public partial class MainWindow : Window
                 _selectedNode.ArticleLink = articleLink ?? string.Empty;
                 _selectedNode.Arrest = arrest ?? string.Empty;
                 _selectedNode.Fine = fine ?? string.Empty;
+                _selectedNode.WeaponLicenseConfiscated = weaponLicenseConfiscated;
+                _selectedNode.DriverLicenseConfiscated = driverLicenseConfiscated;
+                _selectedNode.HuntingLicenseConfiscated = huntingLicenseConfiscated;
+                _selectedNode.WaterTransportLicenseConfiscated = waterTransportLicenseConfiscated;
+                _selectedNode.AirTransportLicenseConfiscated = airTransportLicenseConfiscated;
+                _selectedNode.AttorneyLicenseConfiscated = attorneyLicenseConfiscated;
             }
             else
             {
@@ -1268,12 +1318,24 @@ public partial class MainWindow : Window
                 _selectedNode.IsBookmarked = isBookmarked;
                 _selectedNode.UsesArticleType = usesArticleType;
                 _selectedNode.UsesPenalties = usesPenalties;
+                _selectedNode.UsesWeaponLicense = usesWeaponLicense;
+                _selectedNode.UsesDriverLicense = usesDriverLicense;
+                _selectedNode.UsesHuntingLicense = usesHuntingLicense;
+                _selectedNode.UsesWaterTransportLicense = usesWaterTransportLicense;
+                _selectedNode.UsesAirTransportLicense = usesAirTransportLicense;
+                _selectedNode.UsesAttorneyLicense = usesAttorneyLicense;
                 var documentLabel = string.IsNullOrWhiteSpace(shortTitle) ? title : shortTitle;
                 foreach (var article in _selectedNode.Children)
                 {
                     article.DocumentShortName = documentLabel;
                     article.UsesArticleType = usesArticleType;
                     article.UsesPenalties = usesPenalties;
+                    article.UsesWeaponLicense = usesWeaponLicense;
+                    article.UsesDriverLicense = usesDriverLicense;
+                    article.UsesHuntingLicense = usesHuntingLicense;
+                    article.UsesWaterTransportLicense = usesWaterTransportLicense;
+                    article.UsesAirTransportLicense = usesAirTransportLicense;
+                    article.UsesAttorneyLicense = usesAttorneyLicense;
                 }
 
                 _bookmarkDocumentsView?.Refresh();
@@ -1337,8 +1399,36 @@ public partial class MainWindow : Window
         BookmarkCheckBox.IsEnabled = isDocument && _isEditMode;
         UsesArticleTypeCheckBox.IsEnabled = isDocument && _isEditMode;
         UsesPenaltiesCheckBox.IsEnabled = isDocument && _isEditMode;
+        UsesWeaponLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
+        UsesDriverLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
+        UsesHuntingLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
+        UsesWaterTransportLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
+        UsesAirTransportLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
+        UsesAttorneyLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
         ArticleNumberTextBox.IsEnabled = isArticle && _isEditMode;
         ArticleLinkTextBox.IsEnabled = isArticle && _isEditMode;
+        var showWeaponLicense = isArticle && node!.UsesWeaponLicense;
+        var showDriverLicense = isArticle && node!.UsesDriverLicense;
+        var showHuntingLicense = isArticle && node!.UsesHuntingLicense;
+        var showWaterTransportLicense = isArticle && node!.UsesWaterTransportLicense;
+        var showAirTransportLicense = isArticle && node!.UsesAirTransportLicense;
+        var showAttorneyLicense = isArticle && node!.UsesAttorneyLicense;
+        ArticleLicensesEditorPanel.Visibility = showWeaponLicense || showDriverLicense || showHuntingLicense ||
+                                                showWaterTransportLicense || showAirTransportLicense || showAttorneyLicense
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        WeaponLicenseCheckBox.Visibility = showWeaponLicense ? Visibility.Visible : Visibility.Collapsed;
+        DriverLicenseCheckBox.Visibility = showDriverLicense ? Visibility.Visible : Visibility.Collapsed;
+        HuntingLicenseCheckBox.Visibility = showHuntingLicense ? Visibility.Visible : Visibility.Collapsed;
+        WaterTransportLicenseCheckBox.Visibility = showWaterTransportLicense ? Visibility.Visible : Visibility.Collapsed;
+        AirTransportLicenseCheckBox.Visibility = showAirTransportLicense ? Visibility.Visible : Visibility.Collapsed;
+        AttorneyLicenseCheckBox.Visibility = showAttorneyLicense ? Visibility.Visible : Visibility.Collapsed;
+        WeaponLicenseCheckBox.IsEnabled = showWeaponLicense && _isEditMode;
+        DriverLicenseCheckBox.IsEnabled = showDriverLicense && _isEditMode;
+        HuntingLicenseCheckBox.IsEnabled = showHuntingLicense && _isEditMode;
+        WaterTransportLicenseCheckBox.IsEnabled = showWaterTransportLicense && _isEditMode;
+        AirTransportLicenseCheckBox.IsEnabled = showAirTransportLicense && _isEditMode;
+        AttorneyLicenseCheckBox.IsEnabled = showAttorneyLicense && _isEditMode;
         var showPenalties = isArticle && node!.UsesPenalties;
         ArrestLabel.Visibility = showPenalties ? Visibility.Visible : Visibility.Collapsed;
         ArrestTextBox.Visibility = showPenalties ? Visibility.Visible : Visibility.Collapsed;
@@ -1369,8 +1459,20 @@ public partial class MainWindow : Window
         BookmarkCheckBox.IsChecked = isDocument && node!.IsBookmarked;
         UsesArticleTypeCheckBox.IsChecked = isDocument && node!.UsesArticleType;
         UsesPenaltiesCheckBox.IsChecked = isDocument && node!.UsesPenalties;
+        UsesWeaponLicenseCheckBox.IsChecked = isDocument && node!.UsesWeaponLicense;
+        UsesDriverLicenseCheckBox.IsChecked = isDocument && node!.UsesDriverLicense;
+        UsesHuntingLicenseCheckBox.IsChecked = isDocument && node!.UsesHuntingLicense;
+        UsesWaterTransportLicenseCheckBox.IsChecked = isDocument && node!.UsesWaterTransportLicense;
+        UsesAirTransportLicenseCheckBox.IsChecked = isDocument && node!.UsesAirTransportLicense;
+        UsesAttorneyLicenseCheckBox.IsChecked = isDocument && node!.UsesAttorneyLicense;
         ArticleNumberTextBox.Text = node?.ArticleNumber ?? string.Empty;
         ArticleLinkTextBox.Text = node?.ArticleLink ?? string.Empty;
+        WeaponLicenseCheckBox.IsChecked = isArticle && node!.WeaponLicenseConfiscated;
+        DriverLicenseCheckBox.IsChecked = isArticle && node!.DriverLicenseConfiscated;
+        HuntingLicenseCheckBox.IsChecked = isArticle && node!.HuntingLicenseConfiscated;
+        WaterTransportLicenseCheckBox.IsChecked = isArticle && node!.WaterTransportLicenseConfiscated;
+        AirTransportLicenseCheckBox.IsChecked = isArticle && node!.AirTransportLicenseConfiscated;
+        AttorneyLicenseCheckBox.IsChecked = isArticle && node!.AttorneyLicenseConfiscated;
         ArrestTextBox.Text = node?.Arrest ?? string.Empty;
         FineTextBox.Text = node?.Fine ?? string.Empty;
         ArticleBodyTextBox.Text = node?.Body ?? string.Empty;

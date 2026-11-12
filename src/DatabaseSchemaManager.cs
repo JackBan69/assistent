@@ -24,6 +24,12 @@ internal sealed class DatabaseSchemaManager
                 IsBookmarked INTEGER NOT NULL DEFAULT 0,
                 UsesArticleType INTEGER NOT NULL DEFAULT 0,
                 UsesPenalties INTEGER NOT NULL DEFAULT 0,
+                UsesWeaponLicense INTEGER NOT NULL DEFAULT 0,
+                UsesDriverLicense INTEGER NOT NULL DEFAULT 0,
+                UsesHuntingLicense INTEGER NOT NULL DEFAULT 0,
+                UsesWaterTransportLicense INTEGER NOT NULL DEFAULT 0,
+                UsesAirTransportLicense INTEGER NOT NULL DEFAULT 0,
+                UsesAttorneyLicense INTEGER NOT NULL DEFAULT 0,
                 SortOrder INTEGER NOT NULL DEFAULT 0,
                 DocumentLink TEXT NOT NULL DEFAULT '',
                 CreatedUtc TEXT NOT NULL,
@@ -42,6 +48,12 @@ internal sealed class DatabaseSchemaManager
                 ArticleLink TEXT NOT NULL DEFAULT '',
                 Arrest TEXT NOT NULL DEFAULT '',
                 Fine TEXT NOT NULL DEFAULT '',
+                WeaponLicenseConfiscated INTEGER NOT NULL DEFAULT 0,
+                DriverLicenseConfiscated INTEGER NOT NULL DEFAULT 0,
+                HuntingLicenseConfiscated INTEGER NOT NULL DEFAULT 0,
+                WaterTransportLicenseConfiscated INTEGER NOT NULL DEFAULT 0,
+                AirTransportLicenseConfiscated INTEGER NOT NULL DEFAULT 0,
+                AttorneyLicenseConfiscated INTEGER NOT NULL DEFAULT 0,
                 CreatedUtc TEXT NOT NULL,
                 UpdatedUtc TEXT NOT NULL,
                 FOREIGN KEY (DocumentId) REFERENCES Documents(Id) ON DELETE CASCADE
@@ -82,6 +94,13 @@ internal sealed class DatabaseSchemaManager
         EnsureDocumentColumn(connection, "IsBookmarked", "INTEGER NOT NULL DEFAULT 0");
         EnsureDocumentColumn(connection, "UsesArticleType", "INTEGER NOT NULL DEFAULT 0");
         EnsureDocumentColumn(connection, "UsesPenalties", "INTEGER NOT NULL DEFAULT 0");
+        EnsureDocumentColumn(connection, "UsesWeaponLicense", "INTEGER NOT NULL DEFAULT 0");
+        EnsureDocumentColumn(connection, "UsesDriverLicense", "INTEGER NOT NULL DEFAULT 0");
+        EnsureDocumentColumn(connection, "UsesHuntingLicense", "INTEGER NOT NULL DEFAULT 0");
+        EnsureDocumentColumn(connection, "UsesWaterTransportLicense", "INTEGER NOT NULL DEFAULT 0");
+        EnsureDocumentColumn(connection, "UsesAirTransportLicense", "INTEGER NOT NULL DEFAULT 0");
+        EnsureDocumentColumn(connection, "UsesAttorneyLicense", "INTEGER NOT NULL DEFAULT 0");
+        MigrateLegacyLicenseVisibility(connection);
         if (EnsureDocumentColumn(connection, "SortOrder", "INTEGER NOT NULL DEFAULT 0"))
         {
             using var migrateDocumentOrder = connection.CreateCommand();
@@ -107,6 +126,12 @@ internal sealed class DatabaseSchemaManager
         EnsureArticleColumn(connection, "ArticleLink", "TEXT NOT NULL DEFAULT ''");
         EnsureArticleColumn(connection, "Arrest", "TEXT NOT NULL DEFAULT ''");
         EnsureArticleColumn(connection, "Fine", "TEXT NOT NULL DEFAULT ''");
+        EnsureArticleColumn(connection, "WeaponLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
+        EnsureArticleColumn(connection, "DriverLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
+        EnsureArticleColumn(connection, "HuntingLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
+        EnsureArticleColumn(connection, "WaterTransportLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
+        EnsureArticleColumn(connection, "AirTransportLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
+        EnsureArticleColumn(connection, "AttorneyLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
         EnsureAppSettingsColumn(connection, "WindowWidth", "REAL NOT NULL DEFAULT 760");
         EnsureAppSettingsColumn(connection, "WindowHeight", "REAL NOT NULL DEFAULT 520");
         if (EnsureArticleColumn(connection, "SortOrder", "INTEGER NOT NULL DEFAULT 0"))
@@ -254,6 +279,48 @@ internal sealed class DatabaseSchemaManager
             alter.CommandText = $"ALTER TABLE Articles DROP COLUMN {columnName};";
             alter.ExecuteNonQuery();
         }
+    }
+
+    private static void MigrateLegacyLicenseVisibility(SqliteConnection connection)
+    {
+        if (!DocumentColumnExists(connection, "UsesLicenseConfiscations"))
+        {
+            return;
+        }
+
+        using (var migrate = connection.CreateCommand())
+        {
+            migrate.CommandText = """
+                UPDATE Documents
+                SET UsesWeaponLicense = CASE WHEN UsesLicenseConfiscations <> 0 THEN 1 ELSE UsesWeaponLicense END,
+                    UsesDriverLicense = CASE WHEN UsesLicenseConfiscations <> 0 THEN 1 ELSE UsesDriverLicense END,
+                    UsesHuntingLicense = CASE WHEN UsesLicenseConfiscations <> 0 THEN 1 ELSE UsesHuntingLicense END,
+                    UsesWaterTransportLicense = CASE WHEN UsesLicenseConfiscations <> 0 THEN 1 ELSE UsesWaterTransportLicense END,
+                    UsesAirTransportLicense = CASE WHEN UsesLicenseConfiscations <> 0 THEN 1 ELSE UsesAirTransportLicense END,
+                    UsesAttorneyLicense = CASE WHEN UsesLicenseConfiscations <> 0 THEN 1 ELSE UsesAttorneyLicense END;
+                """;
+            migrate.ExecuteNonQuery();
+        }
+
+        using var dropLegacy = connection.CreateCommand();
+        dropLegacy.CommandText = "ALTER TABLE Documents DROP COLUMN UsesLicenseConfiscations;";
+        dropLegacy.ExecuteNonQuery();
+    }
+
+    private static bool DocumentColumnExists(SqliteConnection connection, string columnName)
+    {
+        using var check = connection.CreateCommand();
+        check.CommandText = "PRAGMA table_info(Documents);";
+        using var reader = check.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool EnsureAppSettingsColumn(SqliteConnection connection, string columnName, string definition)

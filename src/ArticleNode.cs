@@ -18,9 +18,21 @@ public sealed class ArticleNode : INotifyPropertyChanged
     private int? _stars;
     private string _arrest;
     private string _fine;
+    private bool _weaponLicenseConfiscated;
+    private bool _driverLicenseConfiscated;
+    private bool _huntingLicenseConfiscated;
+    private bool _waterTransportLicenseConfiscated;
+    private bool _airTransportLicenseConfiscated;
+    private bool _attorneyLicenseConfiscated;
     private bool _isBookmarked;
     private bool _usesArticleType;
     private bool _usesPenalties;
+    private bool _usesWeaponLicense;
+    private bool _usesDriverLicense;
+    private bool _usesHuntingLicense;
+    private bool _usesWaterTransportLicense;
+    private bool _usesAirTransportLicense;
+    private bool _usesAttorneyLicense;
 
     public ArticleNode(
         long id,
@@ -40,7 +52,19 @@ public sealed class ArticleNode : INotifyPropertyChanged
         string fine = "",
         bool isBookmarked = false,
         bool usesArticleType = false,
-        bool usesPenalties = false)
+        bool usesPenalties = false,
+        bool usesWeaponLicense = false,
+        bool usesDriverLicense = false,
+        bool usesHuntingLicense = false,
+        bool usesWaterTransportLicense = false,
+        bool usesAirTransportLicense = false,
+        bool usesAttorneyLicense = false,
+        bool weaponLicenseConfiscated = false,
+        bool driverLicenseConfiscated = false,
+        bool huntingLicenseConfiscated = false,
+        bool waterTransportLicenseConfiscated = false,
+        bool airTransportLicenseConfiscated = false,
+        bool attorneyLicenseConfiscated = false)
     {
         Id = id;
         DocumentId = documentId;
@@ -60,6 +84,18 @@ public sealed class ArticleNode : INotifyPropertyChanged
         _isBookmarked = isBookmarked;
         _usesArticleType = usesArticleType;
         _usesPenalties = usesPenalties;
+        _usesWeaponLicense = usesWeaponLicense;
+        _usesDriverLicense = usesDriverLicense;
+        _usesHuntingLicense = usesHuntingLicense;
+        _usesWaterTransportLicense = usesWaterTransportLicense;
+        _usesAirTransportLicense = usesAirTransportLicense;
+        _usesAttorneyLicense = usesAttorneyLicense;
+        _weaponLicenseConfiscated = weaponLicenseConfiscated;
+        _driverLicenseConfiscated = driverLicenseConfiscated;
+        _huntingLicenseConfiscated = huntingLicenseConfiscated;
+        _waterTransportLicenseConfiscated = waterTransportLicenseConfiscated;
+        _airTransportLicenseConfiscated = airTransportLicenseConfiscated;
+        _attorneyLicenseConfiscated = attorneyLicenseConfiscated;
     }
 
     public long Id { get; }
@@ -108,6 +144,42 @@ public sealed class ArticleNode : INotifyPropertyChanged
     {
         get => _usesPenalties;
         set => SetField(ref _usesPenalties, value);
+    }
+
+    public bool UsesWeaponLicense
+    {
+        get => _usesWeaponLicense;
+        set => SetField(ref _usesWeaponLicense, value);
+    }
+
+    public bool UsesDriverLicense
+    {
+        get => _usesDriverLicense;
+        set => SetField(ref _usesDriverLicense, value);
+    }
+
+    public bool UsesHuntingLicense
+    {
+        get => _usesHuntingLicense;
+        set => SetField(ref _usesHuntingLicense, value);
+    }
+
+    public bool UsesWaterTransportLicense
+    {
+        get => _usesWaterTransportLicense;
+        set => SetField(ref _usesWaterTransportLicense, value);
+    }
+
+    public bool UsesAirTransportLicense
+    {
+        get => _usesAirTransportLicense;
+        set => SetField(ref _usesAirTransportLicense, value);
+    }
+
+    public bool UsesAttorneyLicense
+    {
+        get => _usesAttorneyLicense;
+        set => SetField(ref _usesAttorneyLicense, value);
     }
 
     public string DocumentLink
@@ -189,6 +261,42 @@ public sealed class ArticleNode : INotifyPropertyChanged
     {
         get => _fine;
         set => SetField(ref _fine, value);
+    }
+
+    public bool WeaponLicenseConfiscated
+    {
+        get => _weaponLicenseConfiscated;
+        set => SetField(ref _weaponLicenseConfiscated, value);
+    }
+
+    public bool DriverLicenseConfiscated
+    {
+        get => _driverLicenseConfiscated;
+        set => SetField(ref _driverLicenseConfiscated, value);
+    }
+
+    public bool HuntingLicenseConfiscated
+    {
+        get => _huntingLicenseConfiscated;
+        set => SetField(ref _huntingLicenseConfiscated, value);
+    }
+
+    public bool WaterTransportLicenseConfiscated
+    {
+        get => _waterTransportLicenseConfiscated;
+        set => SetField(ref _waterTransportLicenseConfiscated, value);
+    }
+
+    public bool AirTransportLicenseConfiscated
+    {
+        get => _airTransportLicenseConfiscated;
+        set => SetField(ref _airTransportLicenseConfiscated, value);
+    }
+
+    public bool AttorneyLicenseConfiscated
+    {
+        get => _attorneyLicenseConfiscated;
+        set => SetField(ref _attorneyLicenseConfiscated, value);
     }
 
     public bool IsExpanded

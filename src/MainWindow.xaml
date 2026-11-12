@@ -600,6 +600,83 @@
                                    Style="{StaticResource SelectableViewTextBoxStyle}" />
                         </StackPanel>
                       </Border>
+                      <Border x:Name="ViewLicensesPanel"
+                              Background="#332A3544"
+                              BorderBrush="#39495C"
+                              BorderThickness="1"
+                              CornerRadius="8"
+                              Padding="9"
+                              Margin="0,7,0,0"
+                              Visibility="Collapsed">
+                        <StackPanel>
+                          <TextBlock Text="Изъятые лицензии"
+                                     Foreground="#B8C3D1"
+                                     FontSize="10"
+                                     Margin="0,0,0,5" />
+                          <WrapPanel>
+                            <Border x:Name="ViewWeaponLicenseIcon"
+                                    Width="29" Height="29" Margin="0,0,5,0"
+                                    Background="#664D303A" BorderBrush="#99764A58"
+                                    BorderThickness="1" CornerRadius="8"
+                                    ToolTip="Лицензия на оружие"
+                                    AutomationProperties.Name="Изъята лицензия на оружие"
+                                    Visibility="Collapsed">
+                              <TextBlock Text="&#x1F52B;" FontFamily="Segoe UI Emoji" FontSize="15"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="ViewDriverLicenseIcon"
+                                    Width="29" Height="29" Margin="0,0,5,0"
+                                    Background="#664D303A" BorderBrush="#99764A58"
+                                    BorderThickness="1" CornerRadius="8"
+                                    ToolTip="Водительские права"
+                                    AutomationProperties.Name="Изъяты водительские права"
+                                    Visibility="Collapsed">
+                              <TextBlock Text="&#x1F697;" FontFamily="Segoe UI Emoji" FontSize="15"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="ViewHuntingLicenseIcon"
+                                    Width="29" Height="29" Margin="0,0,5,0"
+                                    Background="#664D303A" BorderBrush="#99764A58"
+                                    BorderThickness="1" CornerRadius="8"
+                                    ToolTip="Лицензия на охоту"
+                                    AutomationProperties.Name="Изъята лицензия на охоту"
+                                    Visibility="Collapsed">
+                              <TextBlock Text="&#x1F98C;" FontFamily="Segoe UI Emoji" FontSize="15"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="ViewWaterTransportLicenseIcon"
+                                    Width="29" Height="29" Margin="0,0,5,0"
+                                    Background="#664D303A" BorderBrush="#99764A58"
+                                    BorderThickness="1" CornerRadius="8"
+                                    ToolTip="Лицензия на водный транспорт"
+                                    AutomationProperties.Name="Изъята лицензия на водный транспорт"
+                                    Visibility="Collapsed">
+                              <TextBlock Text="&#x1F6E5;" FontFamily="Segoe UI Emoji" FontSize="15"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="ViewAirTransportLicenseIcon"
+                                    Width="29" Height="29" Margin="0,0,5,0"
+                                    Background="#664D303A" BorderBrush="#99764A58"
+                                    BorderThickness="1" CornerRadius="8"
+                                    ToolTip="Лицензия на воздушный транспорт"
+                                    AutomationProperties.Name="Изъята лицензия на воздушный транспорт"
+                                    Visibility="Collapsed">
+                              <TextBlock Text="&#x2708;" FontFamily="Segoe UI Symbol" FontSize="15"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="ViewAttorneyLicenseIcon"
+                                    Width="29" Height="29" Margin="0,0,0,0"
+                                    Background="#664D303A" BorderBrush="#99764A58"
+                                    BorderThickness="1" CornerRadius="8"
+                                    ToolTip="Лицензия адвоката"
+                                    AutomationProperties.Name="Изъята лицензия адвоката"
+                                    Visibility="Collapsed">
+                              <TextBlock Text="&#x2696;" FontFamily="Segoe UI Symbol" FontSize="15"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                          </WrapPanel>
+                        </StackPanel>
+                      </Border>
                       <Border x:Name="ViewArrestPanel"
                               Background="#332A3544"
                               BorderBrush="#39495C"
@@ -678,7 +755,10 @@
               </StackPanel>
 
               <Grid Grid.Row="1">
-                <Grid x:Name="DocumentEditorPanel">
+                <ScrollViewer x:Name="DocumentEditorPanel"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                  <Grid>
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="34" />
@@ -686,6 +766,7 @@
                     <RowDefinition Height="34" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="34" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -751,7 +832,46 @@
                             ToolTip="Показывать поля ареста и штрафа у статей этого документа"
                             Checked="UsesPenaltiesCheckBox_Changed"
                             Unchecked="UsesPenaltiesCheckBox_Changed" />
-                </Grid>
+                  <StackPanel x:Name="DocumentLicenseOptionsPanel"
+                              Grid.Row="9"
+                              Margin="0,9,0,0">
+                    <TextBlock Text="Показывать виды изъятий лицензий"
+                               Foreground="#B8C3D1"
+                               FontSize="10"
+                               Margin="0,0,0,3" />
+                    <CheckBox x:Name="UsesWeaponLicenseCheckBox"
+                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
+                      <TextBlock Text="Лицензия на оружие" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <CheckBox x:Name="UsesDriverLicenseCheckBox"
+                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
+                      <TextBlock Text="Водительские права" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <CheckBox x:Name="UsesHuntingLicenseCheckBox"
+                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
+                      <TextBlock Text="Лицензия на охоту" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <CheckBox x:Name="UsesWaterTransportLicenseCheckBox"
+                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
+                      <TextBlock Text="Лицензия на Водный транспорт" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <CheckBox x:Name="UsesAirTransportLicenseCheckBox"
+                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
+                      <TextBlock Text="Лицензия на воздушный транспорт" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <CheckBox x:Name="UsesAttorneyLicenseCheckBox"
+                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
+                      <TextBlock Text="Лицензия адвоката" TextWrapping="Wrap" />
+                    </CheckBox>
+                  </StackPanel>
+                  </Grid>
+                </ScrollViewer>
 
                 <ScrollViewer x:Name="ArticleEditorPanel"
                               VerticalScrollBarVisibility="Auto"
@@ -861,6 +981,44 @@
                              VerticalScrollBarVisibility="Auto"
                              HorizontalScrollBarVisibility="Disabled"
                              TextChanged="EditorTextBox_TextChanged" />
+                    <StackPanel x:Name="ArticleLicensesEditorPanel">
+                      <TextBlock Text="Изъятие лицензий"
+                                 Foreground="#B8C3D1"
+                                 FontSize="10"
+                                 Margin="0,10,0,4" />
+                      <StackPanel>
+                      <CheckBox x:Name="WeaponLicenseCheckBox"
+                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
+                        <TextBlock Text="Лицензия на оружие" TextWrapping="Wrap" />
+                      </CheckBox>
+                      <CheckBox x:Name="DriverLicenseCheckBox"
+                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
+                        <TextBlock Text="Водительские права" TextWrapping="Wrap" />
+                      </CheckBox>
+                      <CheckBox x:Name="HuntingLicenseCheckBox"
+                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
+                        <TextBlock Text="Лицензия на охоту" TextWrapping="Wrap" />
+                      </CheckBox>
+                      <CheckBox x:Name="WaterTransportLicenseCheckBox"
+                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
+                        <TextBlock Text="Лицензия на Водный транспорт" TextWrapping="Wrap" />
+                      </CheckBox>
+                      <CheckBox x:Name="AirTransportLicenseCheckBox"
+                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
+                        <TextBlock Text="Лицензия на воздушный транспорт" TextWrapping="Wrap" />
+                      </CheckBox>
+                      <CheckBox x:Name="AttorneyLicenseCheckBox"
+                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
+                        <TextBlock Text="Лицензия адвоката" TextWrapping="Wrap" />
+                      </CheckBox>
+                      </StackPanel>
+                    </StackPanel>
                     <TextBlock Text="Ссылка на статью (необязательно)"
                                Foreground="#B8C3D1"
                                FontSize="10"

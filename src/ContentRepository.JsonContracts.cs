@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Assistent;
 
 public sealed partial class ContentRepository
@@ -43,6 +45,14 @@ public sealed partial class ContentRepository
         public bool IsBookmarked { get; init; }
         public bool UsesArticleType { get; init; }
         public bool UsesPenalties { get; init; }
+        public bool UsesWeaponLicense { get; init; }
+        public bool UsesDriverLicense { get; init; }
+        public bool UsesHuntingLicense { get; init; }
+        public bool UsesWaterTransportLicense { get; init; }
+        public bool UsesAirTransportLicense { get; init; }
+        public bool UsesAttorneyLicense { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? UsesLicenseConfiscations { get; init; }
     }
 
     public sealed record DatabaseExportArticleNested(
@@ -56,5 +66,11 @@ public sealed partial class ContentRepository
         public string? Link { get; init; }
         public string? Arrest { get; init; }
         public string? Fine { get; init; }
+        public bool WeaponLicenseConfiscated { get; init; }
+        public bool DriverLicenseConfiscated { get; init; }
+        public bool HuntingLicenseConfiscated { get; init; }
+        public bool WaterTransportLicenseConfiscated { get; init; }
+        public bool AirTransportLicenseConfiscated { get; init; }
+        public bool AttorneyLicenseConfiscated { get; init; }
     }
 }

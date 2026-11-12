@@ -36,7 +36,7 @@ public sealed partial class ContentRepository
 
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties FROM Documents ORDER BY SortOrder, Id;";
+            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties, UsesWeaponLicense, UsesDriverLicense, UsesHuntingLicense, UsesWaterTransportLicense, UsesAirTransportLicense, UsesAttorneyLicense FROM Documents ORDER BY SortOrder, Id;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -51,7 +51,13 @@ public sealed partial class ContentRepository
                     documentLink: reader.GetString(3),
                     isBookmarked: reader.GetInt64(4) != 0,
                     usesArticleType: reader.GetInt64(5) != 0,
-                    usesPenalties: reader.GetInt64(6) != 0);
+                    usesPenalties: reader.GetInt64(6) != 0,
+                    usesWeaponLicense: reader.GetInt64(7) != 0,
+                    usesDriverLicense: reader.GetInt64(8) != 0,
+                    usesHuntingLicense: reader.GetInt64(9) != 0,
+                    usesWaterTransportLicense: reader.GetInt64(10) != 0,
+                    usesAirTransportLicense: reader.GetInt64(11) != 0,
+                    usesAttorneyLicense: reader.GetInt64(12) != 0);
                 documents.Add(document);
                 documentsById.Add(id, document);
             }
@@ -61,7 +67,10 @@ public sealed partial class ContentRepository
         {
             command.CommandText = """
                 SELECT Id, DocumentId, ArticleNumber, Title, ArticleType, Stars, Body,
-                       ArticleLink, Arrest, Fine
+                       ArticleLink, Arrest, Fine, WeaponLicenseConfiscated,
+                       DriverLicenseConfiscated, HuntingLicenseConfiscated,
+                       WaterTransportLicenseConfiscated, AirTransportLicenseConfiscated,
+                       AttorneyLicenseConfiscated
                 FROM Articles
                 ORDER BY DocumentId, SortOrder, Id;
                 """;
@@ -96,7 +105,19 @@ public sealed partial class ContentRepository
                     arrest: reader.IsDBNull(8) ? string.Empty : reader.GetString(8),
                     fine: reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
                     usesArticleType: document.UsesArticleType,
-                    usesPenalties: document.UsesPenalties));
+                    usesPenalties: document.UsesPenalties,
+                    usesWeaponLicense: document.UsesWeaponLicense,
+                    usesDriverLicense: document.UsesDriverLicense,
+                    usesHuntingLicense: document.UsesHuntingLicense,
+                    usesWaterTransportLicense: document.UsesWaterTransportLicense,
+                    usesAirTransportLicense: document.UsesAirTransportLicense,
+                    usesAttorneyLicense: document.UsesAttorneyLicense,
+                    weaponLicenseConfiscated: reader.GetInt64(10) != 0,
+                    driverLicenseConfiscated: reader.GetInt64(11) != 0,
+                    huntingLicenseConfiscated: reader.GetInt64(12) != 0,
+                    waterTransportLicenseConfiscated: reader.GetInt64(13) != 0,
+                    airTransportLicenseConfiscated: reader.GetInt64(14) != 0,
+                    attorneyLicenseConfiscated: reader.GetInt64(15) != 0));
             }
         }
 
@@ -263,10 +284,16 @@ public sealed partial class ContentRepository
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO Documents (Title, ShortTitle, UsesArticleType, UsesPenalties, SortOrder, CreatedUtc, UpdatedUtc)
+            INSERT INTO Documents (Title, ShortTitle, UsesArticleType, UsesPenalties, UsesWeaponLicense, UsesDriverLicense, UsesHuntingLicense, UsesWaterTransportLicense, UsesAirTransportLicense, UsesAttorneyLicense, SortOrder, CreatedUtc, UpdatedUtc)
             VALUES (
                 $title,
                 '',
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
                 0,
                 0,
                 COALESCE((SELECT MAX(SortOrder) + 1 FROM Documents), 0),
@@ -283,7 +310,16 @@ public sealed partial class ContentRepository
         return new ArticleNode(id, null, title, "Документ", isExpanded: true);
     }
 
-    public ArticleNode AddArticle(long documentId, bool usesArticleType, bool usesPenalties)
+    public ArticleNode AddArticle(
+        long documentId,
+        bool usesArticleType,
+        bool usesPenalties,
+        bool usesWeaponLicense,
+        bool usesDriverLicense,
+        bool usesHuntingLicense,
+        bool usesWaterTransportLicense,
+        bool usesAirTransportLicense,
+        bool usesAttorneyLicense)
     {
         const string title = "Новая статья";
         var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
@@ -309,7 +345,13 @@ public sealed partial class ContentRepository
         idCommand.CommandText = "SELECT last_insert_rowid();";
         var id = Convert.ToInt64(idCommand.ExecuteScalar(), CultureInfo.InvariantCulture);
         return new ArticleNode(id, documentId, title, "Статья",
-            usesArticleType: usesArticleType, usesPenalties: usesPenalties);
+            usesArticleType: usesArticleType, usesPenalties: usesPenalties,
+            usesWeaponLicense: usesWeaponLicense,
+            usesDriverLicense: usesDriverLicense,
+            usesHuntingLicense: usesHuntingLicense,
+            usesWaterTransportLicense: usesWaterTransportLicense,
+            usesAirTransportLicense: usesAirTransportLicense,
+            usesAttorneyLicense: usesAttorneyLicense);
     }
 
     public bool MoveDocument(long documentId, int offset)
@@ -435,7 +477,19 @@ public sealed partial class ContentRepository
         string? fine = null,
         bool isBookmarked = false,
         bool usesArticleType = false,
-        bool usesPenalties = false)
+        bool usesPenalties = false,
+        bool usesWeaponLicense = false,
+        bool usesDriverLicense = false,
+        bool usesHuntingLicense = false,
+        bool usesWaterTransportLicense = false,
+        bool usesAirTransportLicense = false,
+        bool usesAttorneyLicense = false,
+        bool weaponLicenseConfiscated = false,
+        bool driverLicenseConfiscated = false,
+        bool huntingLicenseConfiscated = false,
+        bool waterTransportLicenseConfiscated = false,
+        bool airTransportLicenseConfiscated = false,
+        bool attorneyLicenseConfiscated = false)
     {
         var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
         using var connection = OpenConnection();
@@ -453,6 +507,12 @@ public sealed partial class ContentRepository
                     ArticleLink = $articleLink,
                     Arrest = $arrest,
                     Fine = $fine,
+                    WeaponLicenseConfiscated = $weaponLicenseConfiscated,
+                    DriverLicenseConfiscated = $driverLicenseConfiscated,
+                    HuntingLicenseConfiscated = $huntingLicenseConfiscated,
+                    WaterTransportLicenseConfiscated = $waterTransportLicenseConfiscated,
+                    AirTransportLicenseConfiscated = $airTransportLicenseConfiscated,
+                    AttorneyLicenseConfiscated = $attorneyLicenseConfiscated,
                     UpdatedUtc = $now
                 WHERE Id = $id AND DocumentId = $documentId;
                 """;
@@ -469,6 +529,12 @@ public sealed partial class ContentRepository
             command.Parameters.AddWithValue("$fine", string.IsNullOrWhiteSpace(fine)
                 ? string.Empty
                 : fine.Trim());
+            command.Parameters.AddWithValue("$weaponLicenseConfiscated", weaponLicenseConfiscated ? 1 : 0);
+            command.Parameters.AddWithValue("$driverLicenseConfiscated", driverLicenseConfiscated ? 1 : 0);
+            command.Parameters.AddWithValue("$huntingLicenseConfiscated", huntingLicenseConfiscated ? 1 : 0);
+            command.Parameters.AddWithValue("$waterTransportLicenseConfiscated", waterTransportLicenseConfiscated ? 1 : 0);
+            command.Parameters.AddWithValue("$airTransportLicenseConfiscated", airTransportLicenseConfiscated ? 1 : 0);
+            command.Parameters.AddWithValue("$attorneyLicenseConfiscated", attorneyLicenseConfiscated ? 1 : 0);
         }
         else
         {
@@ -480,6 +546,12 @@ public sealed partial class ContentRepository
                     IsBookmarked = $isBookmarked,
                     UsesArticleType = $usesArticleType,
                     UsesPenalties = $usesPenalties,
+                    UsesWeaponLicense = $usesWeaponLicense,
+                    UsesDriverLicense = $usesDriverLicense,
+                    UsesHuntingLicense = $usesHuntingLicense,
+                    UsesWaterTransportLicense = $usesWaterTransportLicense,
+                    UsesAirTransportLicense = $usesAirTransportLicense,
+                    UsesAttorneyLicense = $usesAttorneyLicense,
                     UpdatedUtc = $now
                 WHERE Id = $id;
                 """;
@@ -492,6 +564,12 @@ public sealed partial class ContentRepository
             command.Parameters.AddWithValue("$isBookmarked", isBookmarked ? 1 : 0);
             command.Parameters.AddWithValue("$usesArticleType", usesArticleType ? 1 : 0);
             command.Parameters.AddWithValue("$usesPenalties", usesPenalties ? 1 : 0);
+            command.Parameters.AddWithValue("$usesWeaponLicense", usesWeaponLicense ? 1 : 0);
+            command.Parameters.AddWithValue("$usesDriverLicense", usesDriverLicense ? 1 : 0);
+            command.Parameters.AddWithValue("$usesHuntingLicense", usesHuntingLicense ? 1 : 0);
+            command.Parameters.AddWithValue("$usesWaterTransportLicense", usesWaterTransportLicense ? 1 : 0);
+            command.Parameters.AddWithValue("$usesAirTransportLicense", usesAirTransportLicense ? 1 : 0);
+            command.Parameters.AddWithValue("$usesAttorneyLicense", usesAttorneyLicense ? 1 : 0);
         }
 
         command.Parameters.AddWithValue("$id", node.Id);
