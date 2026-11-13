@@ -18,6 +18,12 @@
         ShowInTaskbar="True">
   <Window.Resources>
     <local:TreeContentWidthConverter x:Key="TreeContentWidthConverter" />
+    <Style x:Key="WorkspaceToolbarButtonStyle"
+           TargetType="Button"
+           BasedOn="{StaticResource WorkspaceActionButtonStyle}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="7,4" />
+    </Style>
   </Window.Resources>
   <Border Background="#E61B222D"
           BorderBrush="#667E91A8"
@@ -348,31 +354,29 @@
                               Orientation="Horizontal"
                               Visibility="Collapsed">
                     <Button x:Name="AddDocumentButton"
-                            Style="{StaticResource WorkspaceActionButtonStyle}"
+                            Style="{StaticResource WorkspaceToolbarButtonStyle}"
                             Content="＋  Документ"
                             ToolTip="Создать документ"
                             Click="AddDocumentButton_Click" />
                     <Button x:Name="AddArticleButton"
-                            Style="{StaticResource WorkspaceActionButtonStyle}"
+                            Style="{StaticResource WorkspaceToolbarButtonStyle}"
                             Content="＋  Статья"
                             ToolTip="Создать статью внутри выбранного документа"
                             IsEnabled="False"
                             Click="AddArticleButton_Click" />
                     <Button x:Name="MoveNodeUpButton"
-                            Style="{StaticResource WorkspaceActionButtonStyle}"
+                            Style="{StaticResource WorkspaceToolbarButtonStyle}"
                             Content="↑"
                             Width="28"
-                            Height="28"
                             Padding="0"
                             FontSize="15"
                             ToolTip="Переместить выбранный документ или статью выше"
                             IsEnabled="False"
                             Click="MoveNodeUpButton_Click" />
                     <Button x:Name="MoveNodeDownButton"
-                            Style="{StaticResource WorkspaceActionButtonStyle}"
+                            Style="{StaticResource WorkspaceToolbarButtonStyle}"
                             Content="↓"
                             Width="28"
-                            Height="28"
                             Padding="0"
                             FontSize="15"
                             ToolTip="Переместить выбранный документ или статью ниже"
@@ -391,9 +395,7 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
                         <Button Content="{Binding BookmarkLabel}"
-                                Style="{StaticResource WorkspaceActionButtonStyle}"
-                                Padding="7,4"
-                                Margin="0,0,5,0"
+                                Style="{StaticResource WorkspaceToolbarButtonStyle}"
                                 ToolTip="{Binding Name}"
                                 Click="BookmarkDocumentButton_Click">
                           <Button.ContentTemplate>
