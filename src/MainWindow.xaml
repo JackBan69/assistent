@@ -122,11 +122,83 @@
           <StackPanel HorizontalAlignment="Right"
                       Orientation="Horizontal"
                       VerticalAlignment="Center">
-            <TextBlock x:Name="WorkspaceModeText"
-                       Text="Режим просмотра"
-                       Foreground="#9BA9BC"
+            <TextBlock x:Name="ViewModeLabel"
+                       Text="Просмотр"
                        FontSize="10"
-                       VerticalAlignment="Center" />
+                       VerticalAlignment="Center">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Foreground" Value="#8291A5" />
+                  <Setter Property="FontWeight" Value="Normal" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsChecked, ElementName=EditModeToggleButton}" Value="False">
+                      <Setter Property="Foreground" Value="#F3F6FB" />
+                      <Setter Property="FontWeight" Value="SemiBold" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <ToggleButton x:Name="EditModeToggleButton"
+                          Width="38"
+                          Height="21"
+                          Margin="6,0"
+                          VerticalAlignment="Center"
+                          ToolTip="Включить режим редактирования"
+                          AutomationProperties.Name="Режим работы"
+                          AutomationProperties.HelpText="Переключает между просмотром и редактированием"
+                          Checked="WorkspaceModeToggle_Changed"
+                          Unchecked="WorkspaceModeToggle_Changed">
+              <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                  <Border x:Name="SwitchTrack"
+                          Background="#3344566A"
+                          BorderBrush="#667D91A8"
+                          BorderThickness="1"
+                          CornerRadius="11">
+                    <Ellipse x:Name="SwitchThumb"
+                             Width="15"
+                             Height="15"
+                             Margin="2"
+                             HorizontalAlignment="Left"
+                             Fill="#F3F6FB" />
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="SwitchTrack" Property="Background" Value="#FF345C85" />
+                      <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="#FF648DB8" />
+                      <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right" />
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="#FF9AB1CC" />
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True">
+                      <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="#FF9AB1CC" />
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                      <Setter TargetName="SwitchTrack" Property="Opacity" Value="0.55" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </ToggleButton.Template>
+            </ToggleButton>
+            <TextBlock x:Name="EditModeLabel"
+                       Text="Редактирование"
+                       FontSize="10"
+                       VerticalAlignment="Center">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Foreground" Value="#8291A5" />
+                  <Setter Property="FontWeight" Value="Normal" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsChecked, ElementName=EditModeToggleButton}" Value="True">
+                      <Setter Property="Foreground" Value="#F3F6FB" />
+                      <Setter Property="FontWeight" Value="SemiBold" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
             <TextBlock x:Name="SaveStatusText"
                        Text=""
                        Foreground="#88BFAE"
@@ -1349,41 +1421,6 @@
                        Foreground="#9BA9BC"
                        FontSize="12"
                        Margin="0,3,0,0" />
-
-            <Border Background="#B91B222D"
-                    BorderBrush="#39495C"
-                    BorderThickness="1"
-                    CornerRadius="10"
-                    Padding="13"
-                    Margin="0,15,0,0">
-              <StackPanel>
-                <TextBlock Text="Режим работы"
-                           Foreground="#DDE5EF"
-                           FontSize="13"
-                           FontWeight="SemiBold"
-                           Margin="0,0,0,9" />
-                <RadioButton x:Name="ViewModeRadio"
-                             Content="Просмотр"
-                             GroupName="WorkspaceMode"
-                             Foreground="#F3F6FB"
-                             FontSize="12"
-                             Checked="ModeRadioButton_Checked" />
-                <TextBlock Text="Читать документы и статьи без полей редактирования"
-                           Foreground="#9BA9BC"
-                           FontSize="10"
-                           Margin="16,1,0,7" />
-                <RadioButton x:Name="EditModeRadio"
-                             Content="Редактирование"
-                             GroupName="WorkspaceMode"
-                             Foreground="#F3F6FB"
-                             FontSize="12"
-                             Checked="ModeRadioButton_Checked" />
-                <TextBlock Text="Создавать и изменять документы и статьи"
-                           Foreground="#9BA9BC"
-                           FontSize="10"
-                           Margin="16,1,0,0" />
-              </StackPanel>
-            </Border>
 
             <Border Background="#B91B222D"
                     BorderBrush="#39495C"

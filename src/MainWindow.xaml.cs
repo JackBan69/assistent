@@ -446,14 +446,14 @@ public partial class MainWindow : Window
         UpdateQuickCopyEditorHint();
     }
 
-    private void ModeRadioButton_Checked(object sender, RoutedEventArgs e)
+    private void WorkspaceModeToggle_Changed(object sender, RoutedEventArgs e)
     {
         if (_isUpdatingModeControls)
         {
             return;
         }
 
-        var requestedEditMode = sender == EditModeRadio;
+        var requestedEditMode = EditModeToggleButton.IsChecked == true;
         if (requestedEditMode == _isEditMode)
         {
             return;
@@ -490,14 +490,15 @@ public partial class MainWindow : Window
         QuickCopyEditorPanel.Visibility = showQuickCopyEditor
             ? Visibility.Visible
             : Visibility.Collapsed;
-        WorkspaceModeText.Text = _isEditMode ? "Режим редактирования" : "Режим просмотра";
     }
 
     private void UpdateModeControls()
     {
         _isUpdatingModeControls = true;
-        ViewModeRadio.IsChecked = !_isEditMode;
-        EditModeRadio.IsChecked = _isEditMode;
+        EditModeToggleButton.IsChecked = _isEditMode;
+        EditModeToggleButton.ToolTip = _isEditMode
+            ? "Переключить в режим просмотра"
+            : "Включить режим редактирования";
         ImportDatabaseButton.IsEnabled = _isEditMode;
         _isUpdatingModeControls = false;
     }
