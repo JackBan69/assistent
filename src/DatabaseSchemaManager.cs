@@ -85,7 +85,9 @@ internal sealed class DatabaseSchemaManager
                 Opacity REAL NOT NULL DEFAULT 0.94,
                 EditMode INTEGER NOT NULL DEFAULT 0,
                 WindowWidth REAL NOT NULL DEFAULT 1160,
-                WindowHeight REAL NOT NULL DEFAULT 520
+                WindowHeight REAL NOT NULL DEFAULT 520,
+                WindowLeft REAL NULL,
+                WindowTop REAL NULL
             );
             """;
         command.ExecuteNonQuery();
@@ -136,6 +138,8 @@ internal sealed class DatabaseSchemaManager
         EnsureArticleColumn(connection, "AttorneyLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
         EnsureAppSettingsColumn(connection, "WindowWidth", "REAL NOT NULL DEFAULT 1160");
         EnsureAppSettingsColumn(connection, "WindowHeight", "REAL NOT NULL DEFAULT 520");
+        EnsureAppSettingsColumn(connection, "WindowLeft", "REAL NULL");
+        EnsureAppSettingsColumn(connection, "WindowTop", "REAL NULL");
         if (EnsureArticleColumn(connection, "SortOrder", "INTEGER NOT NULL DEFAULT 0"))
         {
             using var migrateOrder = connection.CreateCommand();

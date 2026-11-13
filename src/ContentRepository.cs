@@ -135,7 +135,8 @@ public sealed partial class ContentRepository
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT AlwaysOnTop, ClickThrough, Opacity, EditMode, WindowWidth, WindowHeight
+                SELECT AlwaysOnTop, ClickThrough, Opacity, EditMode, WindowWidth, WindowHeight,
+                       WindowLeft, WindowTop
                 FROM AppSettings
                 WHERE Id = 1;
                 """;
@@ -148,7 +149,9 @@ public sealed partial class ContentRepository
                     Opacity: Math.Clamp(reader.GetDouble(2), 0.35, 1.0),
                     EditMode: reader.GetInt64(3) != 0,
                     WindowWidth: NormalizeWindowDimension(reader.GetDouble(4), 520, AppSettings.Default.WindowWidth),
-                    WindowHeight: NormalizeWindowDimension(reader.GetDouble(5), 340, AppSettings.Default.WindowHeight));
+                    WindowHeight: NormalizeWindowDimension(reader.GetDouble(5), 340, AppSettings.Default.WindowHeight),
+                    WindowLeft: ReadWindowCoordinate(reader, 6),
+                    WindowTop: ReadWindowCoordinate(reader, 7));
             }
         }
 
@@ -158,6 +161,17 @@ public sealed partial class ContentRepository
 
     private static double NormalizeWindowDimension(double value, double minimum, double fallback) =>
         double.IsFinite(value) && value >= minimum ? value : fallback;
+
+    private static double? ReadWindowCoordinate(SqliteDataReader reader, int ordinal)
+    {
+        if (reader.IsDBNull(ordinal))
+        {
+            return null;
+        }
+
+        var value = reader.GetDouble(ordinal);
+        return double.IsFinite(value) ? value : null;
+    }
 
     public IReadOnlyList<QuickCopyButtonData> LoadQuickCopyButtons()
     {
@@ -314,15 +328,19 @@ public sealed partial class ContentRepository
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO AppSettings (Id, AlwaysOnTop, ClickThrough, Opacity, EditMode, WindowWidth, WindowHeight)
-            VALUES (1, $alwaysOnTop, $clickThrough, $opacity, $editMode, $windowWidth, $windowHeight)
+            INSERT INTO AppSettings (
+                Id, AlwaysOnTop, ClickThrough, Opacity, EditMode, WindowWidth, WindowHeight, WindowLeft, WindowTop)
+            VALUES (
+                1, $alwaysOnTop, $clickThrough, $opacity, $editMode, $windowWidth, $windowHeight, $windowLeft, $windowTop)
             ON CONFLICT(Id) DO UPDATE SET
                 AlwaysOnTop = excluded.AlwaysOnTop,
                 ClickThrough = excluded.ClickThrough,
                 Opacity = excluded.Opacity,
                 EditMode = excluded.EditMode,
                 WindowWidth = excluded.WindowWidth,
-                WindowHeight = excluded.WindowHeight;
+                WindowHeight = excluded.WindowHeight,
+                WindowLeft = excluded.WindowLeft,
+                WindowTop = excluded.WindowTop;
             """;
         command.Parameters.AddWithValue("$alwaysOnTop", settings.AlwaysOnTop ? 1 : 0);
         command.Parameters.AddWithValue("$clickThrough", settings.ClickThrough ? 1 : 0);
@@ -330,6 +348,12 @@ public sealed partial class ContentRepository
         command.Parameters.AddWithValue("$editMode", settings.EditMode ? 1 : 0);
         command.Parameters.AddWithValue("$windowWidth", NormalizeWindowDimension(settings.WindowWidth, 520, AppSettings.Default.WindowWidth));
         command.Parameters.AddWithValue("$windowHeight", NormalizeWindowDimension(settings.WindowHeight, 340, AppSettings.Default.WindowHeight));
+        command.Parameters.AddWithValue("$windowLeft", settings.WindowLeft is double left && double.IsFinite(left)
+            ? (object)left
+            : DBNull.Value);
+        command.Parameters.AddWithValue("$windowTop", settings.WindowTop is double top && double.IsFinite(top)
+            ? (object)top
+            : DBNull.Value);
         command.ExecuteNonQuery();
     }
 

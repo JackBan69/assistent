@@ -17,6 +17,10 @@ public partial class MainWindow : Window
 {
     private readonly ContentRepository _repository;
     private readonly GlobalHotkeyManager _globalHotkeyManager = new();
+    private readonly System.Windows.Threading.DispatcherTimer _windowGeometrySaveTimer = new()
+    {
+        Interval = TimeSpan.FromMilliseconds(500)
+    };
     private readonly ObservableCollection<ArticleNode> _treeNodes = [];
     private readonly ObservableCollection<QuickCopyButton> _quickCopyButtons = [];
     private ICollectionView? _documentsView;
@@ -47,6 +51,7 @@ public partial class MainWindow : Window
         _isEditMode = _appSettings.EditMode;
         Width = Math.Max(_appSettings.WindowWidth, MinWidth);
         Height = _appSettings.WindowHeight;
+        RestoreWindowPosition();
         Topmost = _appSettings.AlwaysOnTop;
         Opacity = Math.Clamp(_appSettings.Opacity, 0.35, 1.0);
         _lastOpacity = Opacity > 0.8 ? Opacity : 0.94;
@@ -81,6 +86,9 @@ public partial class MainWindow : Window
         SourceInitialized += Window_SourceInitialized;
         Closing += Window_Closing;
         Closed += Window_Closed;
+        LocationChanged += Window_LocationChanged;
+        SizeChanged += Window_SizeChanged;
+        _windowGeometrySaveTimer.Tick += WindowGeometrySaveTimer_Tick;
     }
 
     private void Window_SourceInitialized(object? sender, EventArgs e)
@@ -105,6 +113,7 @@ public partial class MainWindow : Window
         }
 
         SaveAppSettings();
+        _windowGeometrySaveTimer.Stop();
     }
 
     private void GlobalHotkeyManager_HotkeyPressed(GlobalHotkeyAction action)
@@ -635,7 +644,9 @@ public partial class MainWindow : Window
             Opacity: Math.Clamp(Opacity, 0.35, 1.0),
             EditMode: _isEditMode,
             WindowWidth: GetWindowWidthForSettings(),
-            WindowHeight: GetWindowHeightForSettings());
+            WindowHeight: GetWindowHeightForSettings(),
+            WindowLeft: GetWindowLeftForSettings(),
+            WindowTop: GetWindowTopForSettings());
 
         try
         {
@@ -657,6 +668,85 @@ public partial class MainWindow : Window
     {
         var height = WindowState == WindowState.Normal ? ActualHeight : RestoreBounds.Height;
         return double.IsFinite(height) && height >= MinHeight ? height : Height;
+    }
+
+    private double? GetWindowLeftForSettings()
+    {
+        var left = WindowState == WindowState.Normal ? Left : RestoreBounds.Left;
+        return double.IsFinite(left) ? left : _appSettings.WindowLeft;
+    }
+
+    private double? GetWindowTopForSettings()
+    {
+        var top = WindowState == WindowState.Normal ? Top : RestoreBounds.Top;
+        return double.IsFinite(top) ? top : _appSettings.WindowTop;
+    }
+
+    private void RestoreWindowPosition()
+    {
+        if (_appSettings.WindowLeft is not double savedLeft ||
+            _appSettings.WindowTop is not double savedTop ||
+            !double.IsFinite(savedLeft) ||
+            !double.IsFinite(savedTop))
+        {
+            return;
+        }
+
+        var virtualLeft = SystemParameters.VirtualScreenLeft;
+        var virtualTop = SystemParameters.VirtualScreenTop;
+        var virtualWidth = SystemParameters.VirtualScreenWidth;
+        var virtualHeight = SystemParameters.VirtualScreenHeight;
+        if (!double.IsFinite(virtualLeft) ||
+            !double.IsFinite(virtualTop) ||
+            !double.IsFinite(virtualWidth) ||
+            !double.IsFinite(virtualHeight) ||
+            virtualWidth <= 0 ||
+            virtualHeight <= 0)
+        {
+            var workArea = SystemParameters.WorkArea;
+            virtualLeft = workArea.Left;
+            virtualTop = workArea.Top;
+            virtualWidth = workArea.Width;
+            virtualHeight = workArea.Height;
+        }
+
+        if (virtualWidth <= 0 || virtualHeight <= 0)
+        {
+            return;
+        }
+
+        var maxLeft = Math.Max(virtualLeft, virtualLeft + virtualWidth - Width);
+        var maxTop = Math.Max(virtualTop, virtualTop + virtualHeight - Height);
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = Math.Clamp(savedLeft, virtualLeft, maxLeft);
+        Top = Math.Clamp(savedTop, virtualTop, maxTop);
+    }
+
+    private void Window_LocationChanged(object? sender, EventArgs e)
+    {
+        ScheduleWindowGeometrySave();
+    }
+
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        ScheduleWindowGeometrySave();
+    }
+
+    private void ScheduleWindowGeometrySave()
+    {
+        if (!IsLoaded)
+        {
+            return;
+        }
+
+        _windowGeometrySaveTimer.Stop();
+        _windowGeometrySaveTimer.Start();
+    }
+
+    private void WindowGeometrySaveTimer_Tick(object? sender, EventArgs e)
+    {
+        _windowGeometrySaveTimer.Stop();
+        SaveAppSettings();
     }
 
     private void ExportDatabaseButton_Click(object sender, RoutedEventArgs e)

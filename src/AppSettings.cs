@@ -6,7 +6,9 @@ public sealed record AppSettings(
     double Opacity,
     bool EditMode,
     double WindowWidth,
-    double WindowHeight)
+    double WindowHeight,
+    double? WindowLeft,
+    double? WindowTop)
 {
     public static AppSettings Default { get; } = new(
         AlwaysOnTop: true,
@@ -14,5 +16,7 @@ public sealed record AppSettings(
         Opacity: 0.94,
         EditMode: false,
         WindowWidth: 1160,
-        WindowHeight: 520);
+        WindowHeight: 520,
+        WindowLeft: null,
+        WindowTop: null);
 }
