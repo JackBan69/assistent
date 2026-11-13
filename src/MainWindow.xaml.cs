@@ -168,8 +168,14 @@ public partial class MainWindow : Window
 
     private void TreeArticleCopyButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: ArticleNode article } &&
-            !string.IsNullOrWhiteSpace(article.TreeCopyLabel))
+        if (sender is not Button { DataContext: ArticleNode article })
+        {
+            return;
+        }
+
+        SelectTreeItemFromUserAction(article);
+
+        if (!string.IsNullOrWhiteSpace(article.TreeCopyLabel))
         {
             CopyTextToClipboard(article.TreeCopyLabel);
         }
@@ -1714,13 +1720,33 @@ public partial class MainWindow : Window
 
     private void SelectTreeItem(ArticleNode node)
     {
+        var container = GetTreeItemContainer(node);
+        if (container is not null)
+        {
+            _isRestoringSelection = true;
+            container.IsSelected = true;
+            _isRestoringSelection = false;
+        }
+    }
+
+    private void SelectTreeItemFromUserAction(ArticleNode node)
+    {
+        var container = GetTreeItemContainer(node);
+        if (container is not null)
+        {
+            container.IsSelected = true;
+        }
+    }
+
+    private TreeViewItem? GetTreeItemContainer(ArticleNode node)
+    {
         TreeViewItem? container;
         if (node.DocumentId is long documentId)
         {
             var parent = _treeNodes.FirstOrDefault(item => item.Id == documentId);
             if (parent is null)
             {
-                return;
+                return null;
             }
 
             parent.IsExpanded = true;
@@ -1735,12 +1761,7 @@ public partial class MainWindow : Window
             container = ArticleTree.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
         }
 
-        if (container is not null)
-        {
-            _isRestoringSelection = true;
-            container.IsSelected = true;
-            _isRestoringSelection = false;
-        }
+        return container;
     }
 
     private void UpdateEmptyTreeState()
