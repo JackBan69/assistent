@@ -578,7 +578,8 @@ public partial class MainWindow : Window
         var hasType = isArticle && node!.UsesArticleType && !string.IsNullOrWhiteSpace(node.ArticleType);
         ViewArticleTypeBadge.Visibility = hasType ? Visibility.Visible : Visibility.Collapsed;
         ViewTypeText.Text = node?.ArticleType ?? string.Empty;
-        ViewStarsDisplay.Visibility = showArticleDetails ? Visibility.Visible : Visibility.Collapsed;
+        var showArticleRating = showArticleDetails && node!.UsesRating;
+        ViewStarsDisplay.Visibility = showArticleRating ? Visibility.Visible : Visibility.Collapsed;
 
         var starTextBlocks = new[] { ViewStar1, ViewStar2, ViewStar3, ViewStar4, ViewStar5 };
         for (var index = 0; index < starTextBlocks.Length; index++)
@@ -594,7 +595,7 @@ public partial class MainWindow : Window
         var arrest = node?.Arrest ?? string.Empty;
         var fine = node?.Fine ?? string.Empty;
         var hasArrest = usesPenalties && !string.IsNullOrWhiteSpace(arrest);
-        var hasStars = showArticleDetails && node?.Stars is not null;
+        var hasStars = showArticleRating && node?.Stars is not null;
         var hasFine = usesPenalties && !string.IsNullOrWhiteSpace(fine);
         ViewArrestPanel.Visibility = hasArrest || hasStars
             ? Visibility.Visible
@@ -986,7 +987,7 @@ public partial class MainWindow : Window
             TreeFilterTextBox.Clear();
             document.IsExpanded = true;
             var article = _repository.AddArticle(document.Id, parentArticle?.Id,
-                document.UsesArticleType, document.UsesPenalties,
+                document.UsesArticleType, document.UsesPenalties, document.UsesRating,
                 document.UsesWeaponLicense, document.UsesDriverLicense, document.UsesHuntingLicense,
                 document.UsesWaterTransportLicense, document.UsesAirTransportLicense, document.UsesAttorneyLicense);
             if (parentArticle is not null)
@@ -1177,6 +1178,11 @@ public partial class MainWindow : Window
     }
 
     private void UsesPenaltiesCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        MarkEditorDirty();
+    }
+
+    private void UsesRatingCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         MarkEditorDirty();
     }
@@ -1494,6 +1500,7 @@ public partial class MainWindow : Window
         var isBookmarked = !isArticle && BookmarkCheckBox.IsChecked == true;
         var usesArticleType = !isArticle && UsesArticleTypeCheckBox.IsChecked == true;
         var usesPenalties = !isArticle && UsesPenaltiesCheckBox.IsChecked == true;
+        var usesRating = !isArticle && UsesRatingCheckBox.IsChecked == true;
         var usesWeaponLicense = !isArticle && UsesWeaponLicenseCheckBox.IsChecked == true;
         var usesDriverLicense = !isArticle && UsesDriverLicenseCheckBox.IsChecked == true;
         var usesHuntingLicense = !isArticle && UsesHuntingLicenseCheckBox.IsChecked == true;
@@ -1547,7 +1554,7 @@ public partial class MainWindow : Window
         {
             _repository.Save(_selectedNode, title, body, articleType, stars, shortTitle,
                 documentLink, articleLink, arrest, fine, isBookmarked, usesArticleType, usesPenalties,
-                usesWeaponLicense, usesDriverLicense, usesHuntingLicense, usesWaterTransportLicense,
+                usesRating, usesWeaponLicense, usesDriverLicense, usesHuntingLicense, usesWaterTransportLicense,
                 usesAirTransportLicense, usesAttorneyLicense,
                 weaponLicenseConfiscated, driverLicenseConfiscated, huntingLicenseConfiscated,
                 waterTransportLicenseConfiscated, airTransportLicenseConfiscated, attorneyLicenseConfiscated,
@@ -1582,6 +1589,7 @@ public partial class MainWindow : Window
                 _selectedNode.IsBookmarked = isBookmarked;
                 _selectedNode.UsesArticleType = usesArticleType;
                 _selectedNode.UsesPenalties = usesPenalties;
+                _selectedNode.UsesRating = usesRating;
                 _selectedNode.UsesWeaponLicense = usesWeaponLicense;
                 _selectedNode.UsesDriverLicense = usesDriverLicense;
                 _selectedNode.UsesHuntingLicense = usesHuntingLicense;
@@ -1594,6 +1602,7 @@ public partial class MainWindow : Window
                     article.DocumentShortName = documentLabel;
                     article.UsesArticleType = usesArticleType;
                     article.UsesPenalties = usesPenalties;
+                    article.UsesRating = usesRating;
                     article.UsesWeaponLicense = usesWeaponLicense;
                     article.UsesDriverLicense = usesDriverLicense;
                     article.UsesHuntingLicense = usesHuntingLicense;
@@ -1663,6 +1672,7 @@ public partial class MainWindow : Window
         BookmarkCheckBox.IsEnabled = isDocument && _isEditMode;
         UsesArticleTypeCheckBox.IsEnabled = isDocument && _isEditMode;
         UsesPenaltiesCheckBox.IsEnabled = isDocument && _isEditMode;
+        UsesRatingCheckBox.IsEnabled = isDocument && _isEditMode;
         UsesWeaponLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
         UsesDriverLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
         UsesHuntingLicenseCheckBox.IsEnabled = isDocument && _isEditMode;
@@ -1709,18 +1719,19 @@ public partial class MainWindow : Window
         ArticleTypeComboBox.ToolTip = node?.ParentArticleId is not null
             ? "Тип статьи скопирован из родительской статьи и не редактируется"
             : null;
-        ArticleStarsLabel.Visibility = showArticleDetails ? Visibility.Visible : Visibility.Collapsed;
-        StarsPanel.Visibility = showArticleDetails ? Visibility.Visible : Visibility.Collapsed;
+        var showArticleRating = showArticleDetails && node!.UsesRating;
+        ArticleStarsLabel.Visibility = showArticleRating ? Visibility.Visible : Visibility.Collapsed;
+        StarsPanel.Visibility = showArticleRating ? Visibility.Visible : Visibility.Collapsed;
         ArticleTypeColumn.Width = showArticleType
             ? new GridLength(showArticleDetails ? 0.9 : 1, GridUnitType.Star)
             : new GridLength(1, GridUnitType.Star);
         ArticleTypeStarsGapColumn.Width = showArticleType && showArticleDetails ? new GridLength(8) : new GridLength(0);
-        ArticleStarsColumn.Width = showArticleDetails && showArticleType
+        ArticleStarsColumn.Width = showArticleRating && showArticleType
             ? new GridLength(1.1, GridUnitType.Star)
             : new GridLength(0);
         Grid.SetColumn(StarsPanel, showArticleType ? 4 : 2);
         Grid.SetColumnSpan(StarsPanel, showArticleType ? 1 : 3);
-        StarsPanel.IsEnabled = showArticleDetails && _isEditMode;
+        StarsPanel.IsEnabled = showArticleRating && _isEditMode;
         ArticleBodyTextBox.IsEnabled = isArticle && _isEditMode;
         SaveButton.IsEnabled = false;
         DeleteButton.IsEnabled = hasNode && _isEditMode;
@@ -1730,6 +1741,7 @@ public partial class MainWindow : Window
         BookmarkCheckBox.IsChecked = isDocument && node!.IsBookmarked;
         UsesArticleTypeCheckBox.IsChecked = isDocument && node!.UsesArticleType;
         UsesPenaltiesCheckBox.IsChecked = isDocument && node!.UsesPenalties;
+        UsesRatingCheckBox.IsChecked = isDocument && node!.UsesRating;
         UsesWeaponLicenseCheckBox.IsChecked = isDocument && node!.UsesWeaponLicense;
         UsesDriverLicenseCheckBox.IsChecked = isDocument && node!.UsesDriverLicense;
         UsesHuntingLicenseCheckBox.IsChecked = isDocument && node!.UsesHuntingLicense;

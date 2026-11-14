@@ -42,7 +42,7 @@ public sealed partial class ContentRepository
 
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties, UsesWeaponLicense, UsesDriverLicense, UsesHuntingLicense, UsesWaterTransportLicense, UsesAirTransportLicense, UsesAttorneyLicense FROM Documents ORDER BY SortOrder, Id;";
+            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties, UsesRating, UsesWeaponLicense, UsesDriverLicense, UsesHuntingLicense, UsesWaterTransportLicense, UsesAirTransportLicense, UsesAttorneyLicense FROM Documents ORDER BY SortOrder, Id;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -58,12 +58,13 @@ public sealed partial class ContentRepository
                     isBookmarked: reader.GetInt64(4) != 0,
                     usesArticleType: reader.GetInt64(5) != 0,
                     usesPenalties: reader.GetInt64(6) != 0,
-                    usesWeaponLicense: reader.GetInt64(7) != 0,
-                    usesDriverLicense: reader.GetInt64(8) != 0,
-                    usesHuntingLicense: reader.GetInt64(9) != 0,
-                    usesWaterTransportLicense: reader.GetInt64(10) != 0,
-                    usesAirTransportLicense: reader.GetInt64(11) != 0,
-                    usesAttorneyLicense: reader.GetInt64(12) != 0);
+                    usesRating: reader.GetInt64(7) != 0,
+                    usesWeaponLicense: reader.GetInt64(8) != 0,
+                    usesDriverLicense: reader.GetInt64(9) != 0,
+                    usesHuntingLicense: reader.GetInt64(10) != 0,
+                    usesWaterTransportLicense: reader.GetInt64(11) != 0,
+                    usesAirTransportLicense: reader.GetInt64(12) != 0,
+                    usesAttorneyLicense: reader.GetInt64(13) != 0);
                 documents.Add(document);
                 documentsById.Add(id, document);
             }
@@ -111,6 +112,7 @@ public sealed partial class ContentRepository
                     fine: reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
                     usesArticleType: document.UsesArticleType,
                     usesPenalties: document.UsesPenalties,
+                    usesRating: document.UsesRating,
                     usesWeaponLicense: document.UsesWeaponLicense,
                     usesDriverLicense: document.UsesDriverLicense,
                     usesHuntingLicense: document.UsesHuntingLicense,
@@ -415,6 +417,7 @@ public sealed partial class ContentRepository
         long? parentArticleId,
         bool usesArticleType,
         bool usesPenalties,
+        bool usesRating,
         bool usesWeaponLicense,
         bool usesDriverLicense,
         bool usesHuntingLicense,
@@ -473,6 +476,7 @@ public sealed partial class ContentRepository
             parentArticleId is null ? "Статья" : "Подстатья",
             articleType: inheritedArticleType,
             usesArticleType: usesArticleType, usesPenalties: usesPenalties,
+            usesRating: usesRating,
             usesWeaponLicense: usesWeaponLicense,
             usesDriverLicense: usesDriverLicense,
             usesHuntingLicense: usesHuntingLicense,
@@ -609,6 +613,7 @@ public sealed partial class ContentRepository
         bool isBookmarked = false,
         bool usesArticleType = false,
         bool usesPenalties = false,
+        bool usesRating = true,
         bool usesWeaponLicense = false,
         bool usesDriverLicense = false,
         bool usesHuntingLicense = false,
@@ -718,6 +723,7 @@ public sealed partial class ContentRepository
                     IsBookmarked = $isBookmarked,
                     UsesArticleType = $usesArticleType,
                     UsesPenalties = $usesPenalties,
+                    UsesRating = $usesRating,
                     UsesWeaponLicense = $usesWeaponLicense,
                     UsesDriverLicense = $usesDriverLicense,
                     UsesHuntingLicense = $usesHuntingLicense,
@@ -736,6 +742,7 @@ public sealed partial class ContentRepository
             command.Parameters.AddWithValue("$isBookmarked", isBookmarked ? 1 : 0);
             command.Parameters.AddWithValue("$usesArticleType", usesArticleType ? 1 : 0);
             command.Parameters.AddWithValue("$usesPenalties", usesPenalties ? 1 : 0);
+            command.Parameters.AddWithValue("$usesRating", usesRating ? 1 : 0);
             command.Parameters.AddWithValue("$usesWeaponLicense", usesWeaponLicense ? 1 : 0);
             command.Parameters.AddWithValue("$usesDriverLicense", usesDriverLicense ? 1 : 0);
             command.Parameters.AddWithValue("$usesHuntingLicense", usesHuntingLicense ? 1 : 0);

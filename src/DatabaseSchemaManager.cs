@@ -24,6 +24,7 @@ internal sealed class DatabaseSchemaManager
                 IsBookmarked INTEGER NOT NULL DEFAULT 0,
                 UsesArticleType INTEGER NOT NULL DEFAULT 0,
                 UsesPenalties INTEGER NOT NULL DEFAULT 0,
+                UsesRating INTEGER NOT NULL DEFAULT 1,
                 UsesWeaponLicense INTEGER NOT NULL DEFAULT 0,
                 UsesDriverLicense INTEGER NOT NULL DEFAULT 0,
                 UsesHuntingLicense INTEGER NOT NULL DEFAULT 0,
@@ -98,6 +99,7 @@ internal sealed class DatabaseSchemaManager
         EnsureDocumentColumn(connection, "IsBookmarked", "INTEGER NOT NULL DEFAULT 0");
         EnsureDocumentColumn(connection, "UsesArticleType", "INTEGER NOT NULL DEFAULT 0");
         EnsureDocumentColumn(connection, "UsesPenalties", "INTEGER NOT NULL DEFAULT 0");
+        EnsureDocumentColumn(connection, "UsesRating", "INTEGER NOT NULL DEFAULT 1");
         EnsureDocumentColumn(connection, "UsesWeaponLicense", "INTEGER NOT NULL DEFAULT 0");
         EnsureDocumentColumn(connection, "UsesDriverLicense", "INTEGER NOT NULL DEFAULT 0");
         EnsureDocumentColumn(connection, "UsesHuntingLicense", "INTEGER NOT NULL DEFAULT 0");

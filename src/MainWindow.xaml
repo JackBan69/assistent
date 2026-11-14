@@ -1072,6 +1072,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                   </Grid.RowDefinitions>
                   <TextBlock Grid.Row="0"
                              Text="Название документа"
@@ -1134,8 +1135,18 @@
                             ToolTip="Показывать поля ареста и штрафа у статей этого документа"
                             Checked="UsesPenaltiesCheckBox_Changed"
                             Unchecked="UsesPenaltiesCheckBox_Changed" />
+                  <CheckBox x:Name="UsesRatingCheckBox"
+                            Grid.Row="9"
+                            Content="Показывать звёзды"
+                            Foreground="#E7EDF6"
+                            FontSize="11"
+                            Margin="0,9,0,0"
+                            IsEnabled="False"
+                            ToolTip="Показывать звёзды у статей этого документа и разрешить их изменение"
+                            Checked="UsesRatingCheckBox_Changed"
+                            Unchecked="UsesRatingCheckBox_Changed" />
                   <StackPanel x:Name="DocumentLicenseOptionsPanel"
-                              Grid.Row="9"
+                              Grid.Row="10"
                               Margin="0,9,0,0">
                     <TextBlock Text="Показывать виды изъятий лицензий"
                                Foreground="#B8C3D1"

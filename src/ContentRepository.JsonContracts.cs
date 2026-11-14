@@ -44,6 +44,7 @@ public sealed partial class ContentRepository
         public bool IsBookmarked { get; init; }
         public bool UsesArticleType { get; init; }
         public bool UsesPenalties { get; init; }
+        public bool UsesRating { get; init; } = true;
         public bool UsesWeaponLicense { get; init; }
         public bool UsesDriverLicense { get; init; }
         public bool UsesHuntingLicense { get; init; }

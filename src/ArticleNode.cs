@@ -29,6 +29,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
     private bool _isBookmarked;
     private bool _usesArticleType;
     private bool _usesPenalties;
+    private bool _usesRating = true;
     private bool _usesWeaponLicense;
     private bool _usesDriverLicense;
     private bool _usesHuntingLicense;
@@ -56,6 +57,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
         bool isBookmarked = false,
         bool usesArticleType = false,
         bool usesPenalties = false,
+        bool usesRating = true,
         bool usesWeaponLicense = false,
         bool usesDriverLicense = false,
         bool usesHuntingLicense = false,
@@ -92,6 +94,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
         _isBookmarked = isBookmarked;
         _usesArticleType = usesArticleType;
         _usesPenalties = usesPenalties;
+        _usesRating = usesRating;
         _usesWeaponLicense = usesWeaponLicense;
         _usesDriverLicense = usesDriverLicense;
         _usesHuntingLicense = usesHuntingLicense;
@@ -170,6 +173,18 @@ public sealed class ArticleNode : INotifyPropertyChanged
             {
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasTreeArrest)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasTreeFine)));
+            }
+        }
+    }
+
+    public bool UsesRating
+    {
+        get => _usesRating;
+        set
+        {
+            if (SetField(ref _usesRating, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasTreeStars)));
             }
         }
     }
@@ -315,7 +330,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
         }
     }
 
-    public bool HasTreeStars => Stars is > 0;
+    public bool HasTreeStars => UsesRating && Stars is > 0;
 
     public IReadOnlyList<RatingStar> TreeStars => Enumerable.Range(1, 5)
         .Select(index => new RatingStar(Stars is int stars && index <= stars))

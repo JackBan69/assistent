@@ -30,11 +30,11 @@ internal sealed class DatabaseJsonService
         using var connection = OpenConnection();
         using var transaction = connection.BeginTransaction();
 
-        var documentRows = new List<(long Id, string Title, string ShortTitle, string Link, bool IsBookmarked, bool UsesArticleType, bool UsesPenalties, bool UsesWeaponLicense, bool UsesDriverLicense, bool UsesHuntingLicense, bool UsesWaterTransportLicense, bool UsesAirTransportLicense, bool UsesAttorneyLicense)>();
+        var documentRows = new List<(long Id, string Title, string ShortTitle, string Link, bool IsBookmarked, bool UsesArticleType, bool UsesPenalties, bool UsesRating, bool UsesWeaponLicense, bool UsesDriverLicense, bool UsesHuntingLicense, bool UsesWaterTransportLicense, bool UsesAirTransportLicense, bool UsesAttorneyLicense)>();
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties, UsesWeaponLicense, UsesDriverLicense, UsesHuntingLicense, UsesWaterTransportLicense, UsesAirTransportLicense, UsesAttorneyLicense FROM Documents ORDER BY SortOrder, Id;";
+            command.CommandText = "SELECT Id, Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties, UsesRating, UsesWeaponLicense, UsesDriverLicense, UsesHuntingLicense, UsesWaterTransportLicense, UsesAirTransportLicense, UsesAttorneyLicense FROM Documents ORDER BY SortOrder, Id;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -51,7 +51,8 @@ internal sealed class DatabaseJsonService
                     reader.GetInt64(9) != 0,
                     reader.GetInt64(10) != 0,
                     reader.GetInt64(11) != 0,
-                    reader.GetInt64(12) != 0));
+                    reader.GetInt64(12) != 0,
+                    reader.GetInt64(13) != 0));
             }
         }
 
@@ -136,6 +137,7 @@ internal sealed class DatabaseJsonService
                 IsBookmarked = document.IsBookmarked,
                 UsesArticleType = document.UsesArticleType,
                 UsesPenalties = document.UsesPenalties,
+                UsesRating = document.UsesRating,
                 UsesWeaponLicense = document.UsesWeaponLicense,
                 UsesDriverLicense = document.UsesDriverLicense,
                 UsesHuntingLicense = document.UsesHuntingLicense,
@@ -147,7 +149,7 @@ internal sealed class DatabaseJsonService
 
         var export = new ContentRepository.DatabaseExportPayloadNested(
             Format: "Assistent.DatabaseExport",
-            SchemaVersion: 13,
+            SchemaVersion: 14,
             ExportedAtUtc: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
             Documents: documents);
 
@@ -157,7 +159,7 @@ internal sealed class DatabaseJsonService
     public (int DocumentsCreated, int ArticlesCreated) ImportFromJson(string json)
     {
         var schemaVersion = ReadSchemaVersion(json);
-        if (schemaVersion is 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13)
+        if (schemaVersion is 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14)
         {
             return ImportNestedDocumentsFromJson(json, schemaVersion);
         }
@@ -433,7 +435,7 @@ internal sealed class DatabaseJsonService
 
         insertDocument.Transaction = transaction;
         insertDocument.CommandText = """
-            INSERT INTO Documents (Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties, UsesWeaponLicense, UsesDriverLicense, UsesHuntingLicense, UsesWaterTransportLicense, UsesAirTransportLicense, UsesAttorneyLicense, SortOrder, CreatedUtc, UpdatedUtc)
+            INSERT INTO Documents (Title, ShortTitle, DocumentLink, IsBookmarked, UsesArticleType, UsesPenalties, UsesRating, UsesWeaponLicense, UsesDriverLicense, UsesHuntingLicense, UsesWaterTransportLicense, UsesAirTransportLicense, UsesAttorneyLicense, SortOrder, CreatedUtc, UpdatedUtc)
             VALUES (
                 $title,
                 $shortTitle,
@@ -441,6 +443,7 @@ internal sealed class DatabaseJsonService
                 $isBookmarked,
                 $usesArticleType,
                 $usesPenalties,
+                $usesRating,
                 $usesWeaponLicense,
                 $usesDriverLicense,
                 $usesHuntingLicense,
@@ -457,6 +460,7 @@ internal sealed class DatabaseJsonService
         var documentBookmarkParameter = insertDocument.Parameters.Add("$isBookmarked", SqliteType.Integer);
         var documentUsesArticleTypeParameter = insertDocument.Parameters.Add("$usesArticleType", SqliteType.Integer);
         var documentUsesPenaltiesParameter = insertDocument.Parameters.Add("$usesPenalties", SqliteType.Integer);
+        var documentUsesRatingParameter = insertDocument.Parameters.Add("$usesRating", SqliteType.Integer);
         var documentUsesWeaponLicenseParameter = insertDocument.Parameters.Add("$usesWeaponLicense", SqliteType.Integer);
         var documentUsesDriverLicenseParameter = insertDocument.Parameters.Add("$usesDriverLicense", SqliteType.Integer);
         var documentUsesHuntingLicenseParameter = insertDocument.Parameters.Add("$usesHuntingLicense", SqliteType.Integer);
@@ -552,6 +556,7 @@ internal sealed class DatabaseJsonService
             documentBookmarkParameter.Value = document.IsBookmarked ? 1 : 0;
             documentUsesArticleTypeParameter.Value = document.UsesArticleType ? 1 : 0;
             documentUsesPenaltiesParameter.Value = document.UsesPenalties ? 1 : 0;
+            documentUsesRatingParameter.Value = document.UsesRating ? 1 : 0;
             var legacyUsesAllLicenseConfiscations = document.UsesLicenseConfiscations == true;
             documentUsesWeaponLicenseParameter.Value = document.UsesWeaponLicense || legacyUsesAllLicenseConfiscations ? 1 : 0;
             documentUsesDriverLicenseParameter.Value = document.UsesDriverLicense || legacyUsesAllLicenseConfiscations ? 1 : 0;
