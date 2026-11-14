@@ -58,43 +58,67 @@ internal sealed class DatabaseJsonService
         var articlesByDocumentId = documentRows.ToDictionary(
             document => document.Id,
             _ => new List<ContentRepository.DatabaseExportArticleNested>());
+        var articlesById = new Dictionary<long, ContentRepository.DatabaseExportArticleNested>();
+        var documentByArticleId = new Dictionary<long, long>();
+        var articleRows = new List<(long DocumentId, long? ParentArticleId, ContentRepository.DatabaseExportArticleNested Article)>();
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
             command.CommandText = """
-                SELECT DocumentId, ArticleNumber, ShortTitle, ArticleType, Stars, SortOrder,
+                SELECT Id, DocumentId, ArticleNumber, ShortTitle, ArticleType, Stars, SortOrder,
                        Body, ArticleLink, Arrest, Fine, WeaponLicenseConfiscated,
                        DriverLicenseConfiscated, HuntingLicenseConfiscated,
                        WaterTransportLicenseConfiscated, AirTransportLicenseConfiscated,
-                       AttorneyLicenseConfiscated
+                       AttorneyLicenseConfiscated, ParentArticleId
                 FROM Articles
                 ORDER BY DocumentId, SortOrder, Id;
                 """;
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                var arrest = reader.IsDBNull(8) ? null : reader.GetString(8);
-                var fine = reader.IsDBNull(9) ? null : reader.GetString(9);
-                articlesByDocumentId[reader.GetInt64(0)].Add(new ContentRepository.DatabaseExportArticleNested(
-                    reader.GetString(1),
-                    reader.IsDBNull(3) ? null : reader.GetString(3),
-                    reader.IsDBNull(4) ? null : reader.GetInt32(4),
-                    reader.GetInt32(5),
-                    reader.GetString(6))
+                var documentId = reader.GetInt64(1);
+                long? parentId = reader.IsDBNull(17) ? null : reader.GetInt64(17);
+                var arrest = reader.IsDBNull(9) ? null : reader.GetString(9);
+                var fine = reader.IsDBNull(10) ? null : reader.GetString(10);
+                var article = new ContentRepository.DatabaseExportArticleNested(
+                    reader.GetString(2),
+                    reader.IsDBNull(4) ? null : reader.GetString(4),
+                    reader.IsDBNull(5) ? null : reader.GetInt32(5),
+                    reader.GetInt32(6),
+                    reader.GetString(7))
                 {
-                    ShortTitle = reader.IsDBNull(2) || string.IsNullOrWhiteSpace(reader.GetString(2))
+                    ShortTitle = reader.IsDBNull(3) || string.IsNullOrWhiteSpace(reader.GetString(3))
                         ? null
-                        : reader.GetString(2),
-                    Link = reader.GetString(7),
+                        : reader.GetString(3),
+                    Link = reader.GetString(8),
                     Arrest = string.IsNullOrWhiteSpace(arrest) ? null : arrest,
                     Fine = string.IsNullOrWhiteSpace(fine) ? null : fine,
-                    WeaponLicenseConfiscated = reader.GetInt64(10) != 0,
-                    DriverLicenseConfiscated = reader.GetInt64(11) != 0,
-                    HuntingLicenseConfiscated = reader.GetInt64(12) != 0,
-                    WaterTransportLicenseConfiscated = reader.GetInt64(13) != 0,
-                    AirTransportLicenseConfiscated = reader.GetInt64(14) != 0,
-                    AttorneyLicenseConfiscated = reader.GetInt64(15) != 0
-                });
+                    WeaponLicenseConfiscated = reader.GetInt64(11) != 0,
+                    DriverLicenseConfiscated = reader.GetInt64(12) != 0,
+                    HuntingLicenseConfiscated = reader.GetInt64(13) != 0,
+                    WaterTransportLicenseConfiscated = reader.GetInt64(14) != 0,
+                    AirTransportLicenseConfiscated = reader.GetInt64(15) != 0,
+                    AttorneyLicenseConfiscated = reader.GetInt64(16) != 0
+                };
+                var articleId = reader.GetInt64(0);
+                articlesById.Add(articleId, article);
+                documentByArticleId.Add(articleId, documentId);
+                articleRows.Add((documentId, parentId, article));
+            }
+        }
+
+        foreach (var row in articleRows)
+        {
+            if (row.ParentArticleId is long parentArticleId &&
+                articlesById.TryGetValue(parentArticleId, out var parent) &&
+                documentByArticleId[parentArticleId] == row.DocumentId)
+            {
+                parent.Children ??= [];
+                parent.Children.Add(row.Article);
+            }
+            else
+            {
+                articlesByDocumentId[row.DocumentId].Add(row.Article);
             }
         }
 
@@ -123,7 +147,7 @@ internal sealed class DatabaseJsonService
 
         var export = new ContentRepository.DatabaseExportPayloadNested(
             Format: "Assistent.DatabaseExport",
-            SchemaVersion: 12,
+            SchemaVersion: 13,
             ExportedAtUtc: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
             Documents: documents);
 
@@ -133,7 +157,7 @@ internal sealed class DatabaseJsonService
     public (int DocumentsCreated, int ArticlesCreated) ImportFromJson(string json)
     {
         var schemaVersion = ReadSchemaVersion(json);
-        if (schemaVersion is 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12)
+        if (schemaVersion is 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13)
         {
             return ImportNestedDocumentsFromJson(json, schemaVersion);
         }
@@ -348,6 +372,38 @@ internal sealed class DatabaseJsonService
         }
 
         var articleCount = 0;
+        int ValidateArticle(
+            ContentRepository.DatabaseExportArticleNested? article,
+            string documentTitle,
+            int depth = 0)
+        {
+            if (article is null)
+            {
+                throw new InvalidDataException($"Список статей документа «{documentTitle}» содержит пустую запись.");
+            }
+
+            if (article.Stars is < 1 or > 5)
+            {
+                throw new InvalidDataException("Рейтинг статьи в JSON должен быть от 1 до 5.");
+            }
+
+            if (depth > 1)
+            {
+                throw new InvalidDataException("Подстатья не может содержать вложенные подстатьи.");
+            }
+
+            var count = 1;
+            if (article.Children is not null)
+            {
+                foreach (var child in article.Children)
+                {
+                    count += ValidateArticle(child, documentTitle, depth + 1);
+                }
+            }
+
+            return count;
+        }
+
         foreach (var document in payload.Documents)
         {
             if (document is null || string.IsNullOrWhiteSpace(document.Title))
@@ -362,17 +418,7 @@ internal sealed class DatabaseJsonService
 
             foreach (var article in document.Articles)
             {
-                if (article is null)
-                {
-                    throw new InvalidDataException($"Список статей документа «{document.Title}» содержит пустую запись.");
-                }
-
-                if (article.Stars is < 1 or > 5)
-                {
-                    throw new InvalidDataException("Рейтинг статьи в JSON должен быть от 1 до 5.");
-                }
-
-                articleCount++;
+                articleCount += ValidateArticle(article, document.Title);
             }
         }
 
@@ -383,6 +429,7 @@ internal sealed class DatabaseJsonService
         using var insertDocument = connection.CreateCommand();
         using var getDocumentId = connection.CreateCommand();
         using var insertArticle = connection.CreateCommand();
+        using var getArticleId = connection.CreateCommand();
 
         insertDocument.Transaction = transaction;
         insertDocument.CommandText = """
@@ -421,23 +468,26 @@ internal sealed class DatabaseJsonService
 
         getDocumentId.Transaction = transaction;
         getDocumentId.CommandText = "SELECT last_insert_rowid();";
+        getArticleId.Transaction = transaction;
+        getArticleId.CommandText = "SELECT last_insert_rowid();";
 
         insertArticle.Transaction = transaction;
         insertArticle.CommandText = """
             INSERT INTO Articles (
-                DocumentId, ArticleNumber, ShortTitle, ArticleType, Stars, SortOrder,
+                DocumentId, ParentArticleId, ArticleNumber, ShortTitle, ArticleType, Stars, SortOrder,
                 Body, ArticleLink, Arrest, Fine, WeaponLicenseConfiscated,
                 DriverLicenseConfiscated, HuntingLicenseConfiscated,
                 WaterTransportLicenseConfiscated, AirTransportLicenseConfiscated,
                 AttorneyLicenseConfiscated, CreatedUtc, UpdatedUtc)
             VALUES (
-                $documentId, $number, $shortTitle, $articleType, $stars, $sortOrder,
+                $documentId, $parentArticleId, $number, $shortTitle, $articleType, $stars, $sortOrder,
                 $body, $articleLink, $arrest, $fine, $weaponLicenseConfiscated,
                 $driverLicenseConfiscated, $huntingLicenseConfiscated,
                 $waterTransportLicenseConfiscated, $airTransportLicenseConfiscated,
                 $attorneyLicenseConfiscated, $createdUtc, $updatedUtc);
             """;
         var articleDocumentIdParameter = insertArticle.Parameters.Add("$documentId", SqliteType.Integer);
+        var parentArticleIdParameter = insertArticle.Parameters.Add("$parentArticleId", SqliteType.Integer);
         var numberParameter = insertArticle.Parameters.Add("$number", SqliteType.Text);
         var articleShortTitleParameter = insertArticle.Parameters.Add("$shortTitle", SqliteType.Text);
         var typeParameter = insertArticle.Parameters.Add("$articleType", SqliteType.Text);
@@ -455,6 +505,44 @@ internal sealed class DatabaseJsonService
         var attorneyLicenseConfiscatedParameter = insertArticle.Parameters.Add("$attorneyLicenseConfiscated", SqliteType.Integer);
         var articleCreatedUtcParameter = insertArticle.Parameters.Add("$createdUtc", SqliteType.Text);
         var articleUpdatedUtcParameter = insertArticle.Parameters.Add("$updatedUtc", SqliteType.Text);
+
+        void InsertArticle(
+            ContentRepository.DatabaseExportArticleNested article,
+            long documentId,
+            long? parentArticleId,
+            string? inheritedArticleType = null)
+        {
+            articleDocumentIdParameter.Value = documentId;
+            parentArticleIdParameter.Value = (object?)parentArticleId ?? DBNull.Value;
+            numberParameter.Value = article.Number ?? string.Empty;
+            articleShortTitleParameter.Value = article.ShortTitle ?? string.Empty;
+            var effectiveArticleType = parentArticleId is null ? article.Type : inheritedArticleType;
+            typeParameter.Value = (object?)effectiveArticleType ?? DBNull.Value;
+            starsParameter.Value = (object?)article.Stars ?? DBNull.Value;
+            sortOrderParameter.Value = article.SortOrder;
+            bodyParameter.Value = article.Body ?? string.Empty;
+            articleLinkParameter.Value = article.Link ?? string.Empty;
+            arrestParameter.Value = article.Arrest ?? string.Empty;
+            fineParameter.Value = article.Fine ?? string.Empty;
+            weaponLicenseConfiscatedParameter.Value = article.WeaponLicenseConfiscated ? 1 : 0;
+            driverLicenseConfiscatedParameter.Value = article.DriverLicenseConfiscated ? 1 : 0;
+            huntingLicenseConfiscatedParameter.Value = article.HuntingLicenseConfiscated ? 1 : 0;
+            waterTransportLicenseConfiscatedParameter.Value = article.WaterTransportLicenseConfiscated ? 1 : 0;
+            airTransportLicenseConfiscatedParameter.Value = article.AirTransportLicenseConfiscated ? 1 : 0;
+            attorneyLicenseConfiscatedParameter.Value = article.AttorneyLicenseConfiscated ? 1 : 0;
+            articleCreatedUtcParameter.Value = now;
+            articleUpdatedUtcParameter.Value = now;
+            insertArticle.ExecuteNonQuery();
+
+            var insertedArticleId = Convert.ToInt64(getArticleId.ExecuteScalar(), CultureInfo.InvariantCulture);
+            if (article.Children is not null)
+            {
+                foreach (var child in article.Children)
+                {
+                    InsertArticle(child, documentId, insertedArticleId, article.Type);
+                }
+            }
+        }
 
         foreach (var document in payload.Documents)
         {
@@ -478,28 +566,7 @@ internal sealed class DatabaseJsonService
 
             foreach (var article in document.Articles)
             {
-                var number = string.IsNullOrWhiteSpace(article.Number)
-                    ? string.Empty
-                    : article.Number;
-                articleDocumentIdParameter.Value = newDocumentId;
-                numberParameter.Value = number;
-                articleShortTitleParameter.Value = article.ShortTitle ?? string.Empty;
-                typeParameter.Value = (object?)article.Type ?? DBNull.Value;
-                starsParameter.Value = (object?)article.Stars ?? DBNull.Value;
-                sortOrderParameter.Value = article.SortOrder;
-                bodyParameter.Value = article.Body ?? string.Empty;
-                articleLinkParameter.Value = article.Link ?? string.Empty;
-                arrestParameter.Value = article.Arrest ?? string.Empty;
-                fineParameter.Value = article.Fine ?? string.Empty;
-                weaponLicenseConfiscatedParameter.Value = article.WeaponLicenseConfiscated ? 1 : 0;
-                driverLicenseConfiscatedParameter.Value = article.DriverLicenseConfiscated ? 1 : 0;
-                huntingLicenseConfiscatedParameter.Value = article.HuntingLicenseConfiscated ? 1 : 0;
-                waterTransportLicenseConfiscatedParameter.Value = article.WaterTransportLicenseConfiscated ? 1 : 0;
-                airTransportLicenseConfiscatedParameter.Value = article.AirTransportLicenseConfiscated ? 1 : 0;
-                attorneyLicenseConfiscatedParameter.Value = article.AttorneyLicenseConfiscated ? 1 : 0;
-                articleCreatedUtcParameter.Value = now;
-                articleUpdatedUtcParameter.Value = now;
-                insertArticle.ExecuteNonQuery();
+                InsertArticle(article, newDocumentId, parentArticleId: null);
             }
         }
 

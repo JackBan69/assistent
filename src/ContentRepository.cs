@@ -37,6 +37,8 @@ public sealed partial class ContentRepository
         using var connection = OpenConnection();
         var documents = new ObservableCollection<ArticleNode>();
         var documentsById = new Dictionary<long, ArticleNode>();
+        var articlesById = new Dictionary<long, ArticleNode>();
+        var articleParents = new List<(long DocumentId, long? ParentArticleId, ArticleNode Node)>();
 
         using (var command = connection.CreateCommand())
         {
@@ -74,9 +76,9 @@ public sealed partial class ContentRepository
                        ArticleLink, Arrest, Fine, WeaponLicenseConfiscated,
                        DriverLicenseConfiscated, HuntingLicenseConfiscated,
                        WaterTransportLicenseConfiscated, AirTransportLicenseConfiscated,
-                       AttorneyLicenseConfiscated
+                       AttorneyLicenseConfiscated, ParentArticleId
                 FROM Articles
-                ORDER BY DocumentId, SortOrder, Id;
+                ORDER BY DocumentId, ParentArticleId, SortOrder, Id;
                 """;
             using var reader = command.ExecuteReader();
             while (reader.Read())
@@ -88,12 +90,14 @@ public sealed partial class ContentRepository
                 }
 
                 var articleNumber = reader.GetString(2);
-
-                document.Children.Add(new ArticleNode(
+                long? parentArticleId = reader.IsDBNull(16) ? null : reader.GetInt64(16);
+                var article = new ArticleNode(
                     reader.GetInt64(0),
                     documentId,
-                    string.IsNullOrWhiteSpace(articleNumber) ? "Новая статья" : articleNumber,
-                    "Статья",
+                    string.IsNullOrWhiteSpace(articleNumber)
+                        ? (parentArticleId is null ? "Новая статья" : "Новая подстатья")
+                        : articleNumber,
+                    parentArticleId is null ? "Статья" : "Подстатья",
                     body: reader.GetString(6),
                     articleNumber: articleNumber,
                     articleShortTitle: reader.GetString(3),
@@ -118,7 +122,27 @@ public sealed partial class ContentRepository
                     huntingLicenseConfiscated: reader.GetInt64(12) != 0,
                     waterTransportLicenseConfiscated: reader.GetInt64(13) != 0,
                     airTransportLicenseConfiscated: reader.GetInt64(14) != 0,
-                    attorneyLicenseConfiscated: reader.GetInt64(15) != 0));
+                    attorneyLicenseConfiscated: reader.GetInt64(15) != 0,
+                    parentArticleId: parentArticleId);
+                articlesById.Add(article.Id, article);
+                articleParents.Add((documentId, parentArticleId, article));
+            }
+        }
+
+        foreach (var article in articleParents)
+        {
+            if (article.ParentArticleId is long parentId &&
+                articlesById.TryGetValue(parentId, out var parent) &&
+                parent.DocumentId == article.DocumentId &&
+                !ReferenceEquals(parent, article.Node))
+            {
+                article.Node.ParentArticleNumber = parent.ArticleNumber;
+                parent.Children.Add(article.Node);
+                parent.IsExpanded = true;
+            }
+            else if (documentsById.TryGetValue(article.DocumentId, out var document))
+            {
+                document.Children.Add(article.Node);
             }
         }
 
@@ -388,6 +412,7 @@ public sealed partial class ContentRepository
 
     public ArticleNode AddArticle(
         long documentId,
+        long? parentArticleId,
         bool usesArticleType,
         bool usesPenalties,
         bool usesWeaponLicense,
@@ -397,35 +422,64 @@ public sealed partial class ContentRepository
         bool usesAirTransportLicense,
         bool usesAttorneyLicense)
     {
-        const string title = "Новая статья";
+        var title = parentArticleId is null ? "Новая статья" : "Новая подстатья";
+        string? inheritedArticleType = null;
         var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
         using var connection = OpenConnection();
+
+        if (parentArticleId is long parentId)
+        {
+            using var validateParent = connection.CreateCommand();
+            validateParent.CommandText = "SELECT DocumentId, ParentArticleId, ArticleType FROM Articles WHERE Id = $id;";
+            validateParent.Parameters.AddWithValue("$id", parentId);
+            using var reader = validateParent.ExecuteReader();
+            if (!reader.Read() || reader.GetInt64(0) != documentId)
+            {
+                throw new InvalidOperationException("Родительская статья не найдена в выбранном документе.");
+            }
+
+            if (!reader.IsDBNull(1))
+            {
+                throw new InvalidOperationException("Подстатья не может содержать подстатьи.");
+            }
+
+            inheritedArticleType = reader.IsDBNull(2) ? null : reader.GetString(2);
+        }
+
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO Articles (DocumentId, ArticleNumber, Body, SortOrder, CreatedUtc, UpdatedUtc)
+            INSERT INTO Articles (DocumentId, ParentArticleId, ArticleNumber, ArticleType, Body, SortOrder, CreatedUtc, UpdatedUtc)
             VALUES (
                 $documentId,
+                $parentArticleId,
                 '',
+                $articleType,
                 '',
-                COALESCE((SELECT MAX(SortOrder) + 1 FROM Articles WHERE DocumentId = $documentId), 0),
+                COALESCE((SELECT MAX(SortOrder) + 1 FROM Articles
+                          WHERE DocumentId = $documentId AND ParentArticleId IS $parentArticleId), 0),
                 $now,
                 $now);
             """;
         command.Parameters.AddWithValue("$documentId", documentId);
+        command.Parameters.AddWithValue("$parentArticleId", (object?)parentArticleId ?? DBNull.Value);
+        command.Parameters.AddWithValue("$articleType", (object?)inheritedArticleType ?? DBNull.Value);
         command.Parameters.AddWithValue("$now", now);
         command.ExecuteNonQuery();
 
         using var idCommand = connection.CreateCommand();
         idCommand.CommandText = "SELECT last_insert_rowid();";
         var id = Convert.ToInt64(idCommand.ExecuteScalar(), CultureInfo.InvariantCulture);
-        return new ArticleNode(id, documentId, title, "Статья",
+        return new ArticleNode(id, documentId, title,
+            parentArticleId is null ? "Статья" : "Подстатья",
+            articleType: inheritedArticleType,
             usesArticleType: usesArticleType, usesPenalties: usesPenalties,
             usesWeaponLicense: usesWeaponLicense,
             usesDriverLicense: usesDriverLicense,
             usesHuntingLicense: usesHuntingLicense,
             usesWaterTransportLicense: usesWaterTransportLicense,
             usesAirTransportLicense: usesAirTransportLicense,
-            usesAttorneyLicense: usesAttorneyLicense);
+            usesAttorneyLicense: usesAttorneyLicense,
+            parentArticleId: parentArticleId);
     }
 
     public bool MoveDocument(long documentId, int offset)
@@ -479,7 +533,7 @@ public sealed partial class ContentRepository
         return true;
     }
 
-    public bool MoveArticle(long documentId, long articleId, int offset)
+    public bool MoveArticle(long documentId, long? parentArticleId, long articleId, int offset)
     {
         if (offset is not (-1 or 1))
         {
@@ -496,10 +550,11 @@ public sealed partial class ContentRepository
             command.CommandText = """
                 SELECT Id
                 FROM Articles
-                WHERE DocumentId = $documentId
+                WHERE DocumentId = $documentId AND ParentArticleId IS $parentArticleId
                 ORDER BY SortOrder, Id;
                 """;
             command.Parameters.AddWithValue("$documentId", documentId);
+            command.Parameters.AddWithValue("$parentArticleId", (object?)parentArticleId ?? DBNull.Value);
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -520,11 +575,13 @@ public sealed partial class ContentRepository
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "UPDATE Articles SET SortOrder = $sortOrder WHERE Id = $id AND DocumentId = $documentId;";
+            command.CommandText = "UPDATE Articles SET SortOrder = $sortOrder WHERE Id = $id AND DocumentId = $documentId AND ParentArticleId IS $parentArticleId;";
             var orderParameter = command.Parameters.Add("$sortOrder", SqliteType.Integer);
             var idParameter = command.Parameters.Add("$id", SqliteType.Integer);
             var documentParameter = command.Parameters.Add("$documentId", SqliteType.Integer);
+            var parentArticleParameter = command.Parameters.Add("$parentArticleId", SqliteType.Integer);
             documentParameter.Value = documentId;
+            parentArticleParameter.Value = (object?)parentArticleId ?? DBNull.Value;
 
             for (var index = 0; index < articleIds.Count; index++)
             {
@@ -569,6 +626,43 @@ public sealed partial class ContentRepository
         var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
+
+        var hasSubarticles = false;
+        if (node.DocumentId is not null && node.ParentArticleId is null)
+        {
+            using var childCheck = connection.CreateCommand();
+            childCheck.CommandText = "SELECT EXISTS (SELECT 1 FROM Articles WHERE ParentArticleId = $id);";
+            childCheck.Parameters.AddWithValue("$id", node.Id);
+            hasSubarticles = Convert.ToInt64(childCheck.ExecuteScalar(), CultureInfo.InvariantCulture) != 0;
+        }
+
+        if (hasSubarticles)
+        {
+            stars = null;
+            arrest = string.Empty;
+            fine = string.Empty;
+            weaponLicenseConfiscated = false;
+            driverLicenseConfiscated = false;
+            huntingLicenseConfiscated = false;
+            waterTransportLicenseConfiscated = false;
+            airTransportLicenseConfiscated = false;
+            attorneyLicenseConfiscated = false;
+        }
+
+        if (node.ParentArticleId is long parentArticleId)
+        {
+            using var parentTypeCommand = connection.CreateCommand();
+            parentTypeCommand.CommandText = "SELECT ArticleType FROM Articles WHERE Id = $id AND DocumentId = $documentId;";
+            parentTypeCommand.Parameters.AddWithValue("$id", parentArticleId);
+            parentTypeCommand.Parameters.AddWithValue("$documentId", node.DocumentId!.Value);
+            var parentType = parentTypeCommand.ExecuteScalar();
+            if (parentType is null)
+            {
+                throw new InvalidOperationException("Родительская статья не найдена в базе данных.");
+            }
+
+            articleType = parentType is DBNull ? null : Convert.ToString(parentType, CultureInfo.InvariantCulture);
+        }
 
         if (node.DocumentId is long documentId)
         {
@@ -658,6 +752,21 @@ public sealed partial class ContentRepository
         {
             throw new InvalidOperationException("Запись не найдена в базе данных.");
         }
+
+        if (node.DocumentId is not null && node.ParentArticleId is null)
+        {
+            using var updateSubarticleTypes = connection.CreateCommand();
+            updateSubarticleTypes.CommandText = """
+                UPDATE Articles
+                SET ArticleType = $articleType,
+                    UpdatedUtc = $now
+                WHERE ParentArticleId = $id;
+                """;
+            updateSubarticleTypes.Parameters.AddWithValue("$articleType", (object?)articleType ?? DBNull.Value);
+            updateSubarticleTypes.Parameters.AddWithValue("$now", now);
+            updateSubarticleTypes.Parameters.AddWithValue("$id", node.Id);
+            updateSubarticleTypes.ExecuteNonQuery();
+        }
     }
 
     public void Delete(ArticleNode node)
@@ -667,7 +776,16 @@ public sealed partial class ContentRepository
 
         if (node.DocumentId is long documentId)
         {
-            command.CommandText = "DELETE FROM Articles WHERE Id = $id AND DocumentId = $documentId;";
+            command.CommandText = """
+                WITH RECURSIVE articleTree(Id) AS (
+                    SELECT Id FROM Articles WHERE Id = $id AND DocumentId = $documentId
+                    UNION
+                    SELECT child.Id
+                    FROM Articles AS child
+                    INNER JOIN articleTree AS parent ON child.ParentArticleId = parent.Id
+                )
+                DELETE FROM Articles WHERE Id IN (SELECT Id FROM articleTree);
+                """;
             command.Parameters.AddWithValue("$documentId", documentId);
         }
         else
@@ -676,7 +794,7 @@ public sealed partial class ContentRepository
         }
 
         command.Parameters.AddWithValue("$id", node.Id);
-        if (command.ExecuteNonQuery() != 1)
+        if (command.ExecuteNonQuery() < 1)
         {
             throw new InvalidOperationException("Запись не найдена в базе данных.");
         }

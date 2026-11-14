@@ -14,6 +14,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
     private string _body;
     private bool _isExpanded;
     private string _articleNumber;
+    private string _parentArticleNumber;
     private string _articleShortTitle;
     private string? _articleType;
     private int? _stars;
@@ -66,10 +67,13 @@ public sealed class ArticleNode : INotifyPropertyChanged
         bool huntingLicenseConfiscated = false,
         bool waterTransportLicenseConfiscated = false,
         bool airTransportLicenseConfiscated = false,
-        bool attorneyLicenseConfiscated = false)
+        bool attorneyLicenseConfiscated = false,
+        long? parentArticleId = null,
+        string parentArticleNumber = "")
     {
         Id = id;
         DocumentId = documentId;
+        ParentArticleId = parentArticleId;
         _name = name;
         _shortName = shortName;
         _documentLink = documentLink;
@@ -79,6 +83,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
         _body = body;
         _isExpanded = isExpanded;
         _articleNumber = articleNumber;
+        _parentArticleNumber = parentArticleNumber;
         _articleShortTitle = articleShortTitle;
         _articleType = articleType;
         _stars = stars;
@@ -103,7 +108,20 @@ public sealed class ArticleNode : INotifyPropertyChanged
 
     public long Id { get; }
     public long? DocumentId { get; }
+    public long? ParentArticleId { get; }
     public string Type { get; }
+
+    public string ParentArticleNumber
+    {
+        get => _parentArticleNumber;
+        set
+        {
+            if (SetField(ref _parentArticleNumber, value))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TreeCopyLabel)));
+            }
+        }
+    }
 
     public string Name
     {
@@ -241,7 +259,28 @@ public sealed class ArticleNode : INotifyPropertyChanged
         }
     }
 
-    public string TreeCopyLabel => $"{ArticleNumber} {DocumentShortName}".Trim();
+    public string TreeCopyLabel
+    {
+        get
+        {
+            var articleNumber = ArticleNumber.Trim();
+            var parentArticleNumber = ParentArticleNumber.Trim();
+            if (ParentArticleId is not null && parentArticleNumber.Length > 0)
+            {
+                var dottedPrefix = $"{parentArticleNumber}.";
+                if (articleNumber.StartsWith(dottedPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    articleNumber = articleNumber[dottedPrefix.Length..];
+                }
+
+                articleNumber = string.IsNullOrWhiteSpace(articleNumber)
+                    ? parentArticleNumber
+                    : $"{parentArticleNumber} {articleNumber}";
+            }
+
+            return $"{articleNumber} {DocumentShortName}".Trim();
+        }
+    }
 
     public string ArticleShortTitle
     {
@@ -398,6 +437,18 @@ public sealed class ArticleNode : INotifyPropertyChanged
     }
 
     public ObservableCollection<ArticleNode> Children { get; } = [];
+
+    public IEnumerable<ArticleNode> EnumerateArticles()
+    {
+        foreach (var child in Children)
+        {
+            yield return child;
+            foreach (var descendant in child.EnumerateArticles())
+            {
+                yield return descendant;
+            }
+        }
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

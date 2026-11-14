@@ -61,6 +61,8 @@ public sealed partial class ContentRepository
         int SortOrder,
         string Body)
     {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<DatabaseExportArticleNested>? Children { get; set; }
         public string? ShortTitle { get; init; }
         public string? Link { get; init; }
         public string? Arrest { get; init; }

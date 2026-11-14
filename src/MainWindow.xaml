@@ -361,7 +361,7 @@
                     <Button x:Name="AddArticleButton"
                             Style="{StaticResource WorkspaceToolbarButtonStyle}"
                             Content="＋  Статья"
-                            ToolTip="Создать статью внутри выбранного документа"
+                            ToolTip="Создать статью или подстатью внутри выбранной записи"
                             IsEnabled="False"
                             Click="AddArticleButton_Click" />
                     <Button x:Name="MoveNodeUpButton"
@@ -691,6 +691,95 @@
                     <Setter Property="Padding" Value="0" />
                     <Setter Property="Margin" Value="0" />
                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                    <Setter Property="Template">
+                      <Setter.Value>
+                        <ControlTemplate TargetType="TreeViewItem">
+                          <Grid SnapsToDevicePixels="True">
+                            <Grid.RowDefinitions>
+                              <RowDefinition MinHeight="24" Height="Auto" />
+                              <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border x:Name="HeaderBorder"
+                                    Grid.Row="0"
+                                    Background="{TemplateBinding Background}">
+                              <Grid>
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="20" />
+                                  <ColumnDefinition Width="18" />
+                                  <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="SubarticleMarker"
+                                           Grid.Column="1"
+                                           Text="↳"
+                                           Foreground="#8795A9"
+                                           FontSize="10"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           ToolTip="Подстатья" />
+                                <ToggleButton x:Name="Expander"
+                                              Grid.Column="0"
+                                              Width="18"
+                                              Height="18"
+                                              Focusable="False"
+                                              IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                              Visibility="Collapsed">
+                                  <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                      <Grid Background="Transparent">
+                                        <Path x:Name="Chevron"
+                                              Data="M 6,4 L 10,8 L 6,12"
+                                              Stroke="#8795A9"
+                                              StrokeThickness="1.5"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              RenderTransformOrigin="0.5,0.5" />
+                                      </Grid>
+                                      <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                          <Setter TargetName="Chevron" Property="RenderTransform">
+                                            <Setter.Value>
+                                              <RotateTransform Angle="90" />
+                                            </Setter.Value>
+                                          </Setter>
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                          <Setter TargetName="Chevron" Property="Stroke" Value="#E7EDF6" />
+                                        </Trigger>
+                                      </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                  </ToggleButton.Template>
+                                </ToggleButton>
+                                <ContentPresenter x:Name="HeaderPresenter"
+                                                  Grid.Column="2"
+                                                  ContentSource="Header"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                  Margin="{TemplateBinding Padding}"
+                                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                              </Grid>
+                            </Border>
+                            <ItemsPresenter x:Name="ItemsHost"
+                                            Grid.Row="1"
+                                            Visibility="Collapsed" />
+                          </Grid>
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="HasItems" Value="True">
+                              <Setter TargetName="Expander" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding ParentArticleId}" Value="{x:Null}">
+                              <Setter TargetName="SubarticleMarker" Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding DocumentId}" Value="{x:Null}">
+                              <Setter TargetName="HeaderPresenter" Property="Grid.Column" Value="1" />
+                              <Setter TargetName="HeaderPresenter" Property="Grid.ColumnSpan" Value="2" />
+                            </DataTrigger>
+                            <Trigger Property="IsExpanded" Value="True">
+                              <Setter TargetName="ItemsHost" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                      </Setter.Value>
+                    </Setter>
                   <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
                       <Setter Property="Background" Value="#1FFFFFFF" />
@@ -1131,7 +1220,8 @@
                         <ComboBoxItem Content="ФИН" Tag="ФИН" ToolTip="Финансовые" />
                         <ComboBoxItem Content="В" Tag="В" ToolTip="Военные" />
                       </ComboBox>
-                      <TextBlock Grid.Column="4"
+                      <TextBlock x:Name="ArticleStarsLabel"
+                                 Grid.Column="4"
                                  Text="Звёзды"
                                  Foreground="#B8C3D1"
                                  FontSize="10"

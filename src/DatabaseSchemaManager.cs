@@ -39,6 +39,7 @@ internal sealed class DatabaseSchemaManager
             CREATE TABLE IF NOT EXISTS Articles (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 DocumentId INTEGER NOT NULL,
+                ParentArticleId INTEGER NULL,
                 ArticleNumber TEXT NOT NULL DEFAULT '',
                 ShortTitle TEXT NOT NULL DEFAULT '',
                 ArticleType TEXT NULL,
@@ -56,7 +57,8 @@ internal sealed class DatabaseSchemaManager
                 AttorneyLicenseConfiscated INTEGER NOT NULL DEFAULT 0,
                 CreatedUtc TEXT NOT NULL,
                 UpdatedUtc TEXT NOT NULL,
-                FOREIGN KEY (DocumentId) REFERENCES Documents(Id) ON DELETE CASCADE
+                FOREIGN KEY (DocumentId) REFERENCES Documents(Id) ON DELETE CASCADE,
+                FOREIGN KEY (ParentArticleId) REFERENCES Articles(Id) ON DELETE CASCADE
             );
 
             CREATE INDEX IF NOT EXISTS IX_Articles_DocumentId ON Articles(DocumentId);
@@ -129,6 +131,41 @@ internal sealed class DatabaseSchemaManager
         }
 
         EnsureArticleColumn(connection, "ArticleType", "TEXT NULL");
+        EnsureArticleColumn(connection, "ParentArticleId", "INTEGER NULL");
+        NormalizeArticleHierarchy(connection);
+        SynchronizeSubarticleTypes(connection);
+        using (var parentIndex = connection.CreateCommand())
+        {
+            parentIndex.CommandText = "CREATE INDEX IF NOT EXISTS IX_Articles_ParentArticleId ON Articles(ParentArticleId);";
+            parentIndex.ExecuteNonQuery();
+        }
+        using (var parentConstraints = connection.CreateCommand())
+        {
+            parentConstraints.CommandText = """
+                CREATE TRIGGER IF NOT EXISTS TR_Articles_ParentArticle_OneLevel_Insert
+                BEFORE INSERT ON Articles
+                WHEN NEW.ParentArticleId IS NOT NULL AND NOT EXISTS (
+                    SELECT 1 FROM Articles AS parent
+                    WHERE parent.Id = NEW.ParentArticleId
+                      AND parent.DocumentId = NEW.DocumentId
+                      AND parent.ParentArticleId IS NULL)
+                BEGIN
+                    SELECT RAISE(ABORT, 'Подстатья может находиться только внутри статьи верхнего уровня.');
+                END;
+
+                CREATE TRIGGER IF NOT EXISTS TR_Articles_ParentArticle_OneLevel_Update
+                BEFORE UPDATE OF ParentArticleId, DocumentId ON Articles
+                WHEN NEW.ParentArticleId IS NOT NULL AND NOT EXISTS (
+                    SELECT 1 FROM Articles AS parent
+                    WHERE parent.Id = NEW.ParentArticleId
+                      AND parent.DocumentId = NEW.DocumentId
+                      AND parent.ParentArticleId IS NULL)
+                BEGIN
+                    SELECT RAISE(ABORT, 'Подстатья может находиться только внутри статьи верхнего уровня.');
+                END;
+                """;
+            parentConstraints.ExecuteNonQuery();
+        }
         EnsureArticleColumn(connection, "ShortTitle", "TEXT NOT NULL DEFAULT ''");
         EnsureArticleColumn(connection, "Stars", "INTEGER NULL CHECK (Stars >= 1 AND Stars <= 5)");
         EnsureArticleColumn(connection, "ArticleLink", "TEXT NOT NULL DEFAULT ''");
@@ -140,6 +177,30 @@ internal sealed class DatabaseSchemaManager
         EnsureArticleColumn(connection, "WaterTransportLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
         EnsureArticleColumn(connection, "AirTransportLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
         EnsureArticleColumn(connection, "AttorneyLicenseConfiscated", "INTEGER NOT NULL DEFAULT 0");
+        ClearDetailsFromArticlesWithSubarticles(connection);
+        using (var subarticleFieldRules = connection.CreateCommand())
+        {
+            subarticleFieldRules.CommandText = """
+                CREATE TRIGGER IF NOT EXISTS TR_Articles_ClearParentDetails_OnSubarticleInsert
+                AFTER INSERT ON Articles
+                WHEN NEW.ParentArticleId IS NOT NULL
+                BEGIN
+                    UPDATE Articles
+                    SET Stars = NULL,
+                        Arrest = '',
+                        Fine = '',
+                        WeaponLicenseConfiscated = 0,
+                        DriverLicenseConfiscated = 0,
+                        HuntingLicenseConfiscated = 0,
+                        WaterTransportLicenseConfiscated = 0,
+                        AirTransportLicenseConfiscated = 0,
+                        AttorneyLicenseConfiscated = 0,
+                        UpdatedUtc = NEW.UpdatedUtc
+                    WHERE Id = NEW.ParentArticleId;
+                END;
+                """;
+            subarticleFieldRules.ExecuteNonQuery();
+        }
         EnsureAppSettingsColumn(connection, "WindowWidth", "REAL NOT NULL DEFAULT 1160");
         EnsureAppSettingsColumn(connection, "WindowHeight", "REAL NOT NULL DEFAULT 520");
         EnsureAppSettingsColumn(connection, "WindowLeft", "REAL NULL");
@@ -160,6 +221,31 @@ internal sealed class DatabaseSchemaManager
 
         DropArticleColumn(connection, "Punishment");
         MigrateLegacyQuickCopyArticles(connection);
+    }
+
+    private static void ClearDetailsFromArticlesWithSubarticles(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE Articles
+            SET Stars = NULL,
+                Arrest = '',
+                Fine = '',
+                WeaponLicenseConfiscated = 0,
+                DriverLicenseConfiscated = 0,
+                HuntingLicenseConfiscated = 0,
+                WaterTransportLicenseConfiscated = 0,
+                AirTransportLicenseConfiscated = 0,
+                AttorneyLicenseConfiscated = 0,
+                UpdatedUtc = $now
+            WHERE EXISTS (SELECT 1 FROM Articles AS child WHERE child.ParentArticleId = Articles.Id)
+              AND (Stars IS NOT NULL OR COALESCE(Arrest, '') <> '' OR COALESCE(Fine, '') <> '' OR
+                   WeaponLicenseConfiscated <> 0 OR DriverLicenseConfiscated <> 0 OR
+                   HuntingLicenseConfiscated <> 0 OR WaterTransportLicenseConfiscated <> 0 OR
+                   AirTransportLicenseConfiscated <> 0 OR AttorneyLicenseConfiscated <> 0);
+            """;
+        command.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        command.ExecuteNonQuery();
     }
 
     private static void MigrateLegacyQuickCopyArticles(SqliteConnection connection)
@@ -256,6 +342,47 @@ internal sealed class DatabaseSchemaManager
         alter.CommandText = $"ALTER TABLE Articles ADD COLUMN {columnName} {definition};";
         alter.ExecuteNonQuery();
         return true;
+    }
+
+    private static void NormalizeArticleHierarchy(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            WITH RECURSIVE articleTree(Id, RootId, Depth) AS (
+                SELECT Id, Id, 0
+                FROM Articles
+                WHERE ParentArticleId IS NULL
+                UNION ALL
+                SELECT child.Id, articleTree.RootId, articleTree.Depth + 1
+                FROM Articles AS child
+                INNER JOIN articleTree ON child.ParentArticleId = articleTree.Id
+            )
+            UPDATE Articles
+            SET ParentArticleId = (
+                SELECT articleTree.RootId
+                FROM articleTree
+                WHERE articleTree.Id = Articles.Id)
+            WHERE Id IN (SELECT Id FROM articleTree WHERE Depth > 1);
+            """;
+        command.ExecuteNonQuery();
+    }
+
+    private static void SynchronizeSubarticleTypes(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE Articles
+            SET ArticleType = (
+                SELECT parent.ArticleType
+                FROM Articles AS parent
+                WHERE parent.Id = Articles.ParentArticleId)
+            WHERE ParentArticleId IS NOT NULL
+              AND ArticleType IS NOT (
+                  SELECT parent.ArticleType
+                  FROM Articles AS parent
+                  WHERE parent.Id = Articles.ParentArticleId);
+            """;
+        command.ExecuteNonQuery();
     }
 
     private static bool ArticleColumnExists(SqliteConnection connection, string columnName)

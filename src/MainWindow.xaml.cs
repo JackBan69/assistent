@@ -183,7 +183,7 @@ public partial class MainWindow : Window
 
     private void AddQuickCopyButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!_isEditMode || !_treeNodes.SelectMany(document => document.Children).Any())
+        if (!_isEditMode || !_treeNodes.SelectMany(document => document.EnumerateArticles()).Any())
         {
             return;
         }
@@ -270,7 +270,7 @@ public partial class MainWindow : Window
 
     private void AddQuickCopyButtonModel(QuickCopyButtonData data)
     {
-        var articles = _treeNodes.SelectMany(document => document.Children).ToList();
+        var articles = _treeNodes.SelectMany(document => document.EnumerateArticles()).ToList();
         var quickCopyButton = new QuickCopyButton(data.Id, articles, data.ArticleIds);
         quickCopyButton.SelectionChanged += QuickCopyButton_SelectionChanged;
         _quickCopyButtons.Add(quickCopyButton);
@@ -401,7 +401,7 @@ public partial class MainWindow : Window
 
     private void RefreshQuickCopyArticleOptions()
     {
-        var articles = _treeNodes.SelectMany(document => document.Children).ToList();
+        var articles = _treeNodes.SelectMany(document => document.EnumerateArticles()).ToList();
         foreach (var quickCopyButton in _quickCopyButtons)
         {
             quickCopyButton.RefreshArticleOptions(articles);
@@ -434,7 +434,7 @@ public partial class MainWindow : Window
 
     private void UpdateQuickCopyVisibility()
     {
-        var articleCount = _treeNodes.Sum(document => document.Children.Count);
+        var articleCount = _treeNodes.Sum(document => document.EnumerateArticles().Count());
         var configuredButtonCount = _quickCopyButtons.Count(button => button.HasArticles);
         QuickCopyBar.Visibility = configuredButtonCount > 0 ||
                                  (_isEditMode && (articleCount > 0 || _quickCopyButtons.Count > 0))
@@ -555,12 +555,13 @@ public partial class MainWindow : Window
 
         ViewContentPanel.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
         ViewContentText.Text = node?.Body ?? string.Empty;
-        var hasWeaponLicense = isArticle && node!.UsesWeaponLicense && node!.WeaponLicenseConfiscated;
-        var hasDriverLicense = isArticle && node!.UsesDriverLicense && node!.DriverLicenseConfiscated;
-        var hasHuntingLicense = isArticle && node!.UsesHuntingLicense && node!.HuntingLicenseConfiscated;
-        var hasWaterTransportLicense = isArticle && node!.UsesWaterTransportLicense && node!.WaterTransportLicenseConfiscated;
-        var hasAirTransportLicense = isArticle && node!.UsesAirTransportLicense && node!.AirTransportLicenseConfiscated;
-        var hasAttorneyLicense = isArticle && node!.UsesAttorneyLicense && node!.AttorneyLicenseConfiscated;
+        var showArticleDetails = isArticle && node!.Children.Count == 0;
+        var hasWeaponLicense = showArticleDetails && node!.UsesWeaponLicense && node!.WeaponLicenseConfiscated;
+        var hasDriverLicense = showArticleDetails && node!.UsesDriverLicense && node!.DriverLicenseConfiscated;
+        var hasHuntingLicense = showArticleDetails && node!.UsesHuntingLicense && node!.HuntingLicenseConfiscated;
+        var hasWaterTransportLicense = showArticleDetails && node!.UsesWaterTransportLicense && node!.WaterTransportLicenseConfiscated;
+        var hasAirTransportLicense = showArticleDetails && node!.UsesAirTransportLicense && node!.AirTransportLicenseConfiscated;
+        var hasAttorneyLicense = showArticleDetails && node!.UsesAttorneyLicense && node!.AttorneyLicenseConfiscated;
         ViewWeaponLicenseIcon.Visibility = hasWeaponLicense ? Visibility.Visible : Visibility.Collapsed;
         ViewDriverLicenseIcon.Visibility = hasDriverLicense ? Visibility.Visible : Visibility.Collapsed;
         ViewHuntingLicenseIcon.Visibility = hasHuntingLicense ? Visibility.Visible : Visibility.Collapsed;
@@ -577,7 +578,7 @@ public partial class MainWindow : Window
         var hasType = isArticle && node!.UsesArticleType && !string.IsNullOrWhiteSpace(node.ArticleType);
         ViewArticleTypeBadge.Visibility = hasType ? Visibility.Visible : Visibility.Collapsed;
         ViewTypeText.Text = node?.ArticleType ?? string.Empty;
-        ViewStarsDisplay.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
+        ViewStarsDisplay.Visibility = showArticleDetails ? Visibility.Visible : Visibility.Collapsed;
 
         var starTextBlocks = new[] { ViewStar1, ViewStar2, ViewStar3, ViewStar4, ViewStar5 };
         for (var index = 0; index < starTextBlocks.Length; index++)
@@ -589,11 +590,11 @@ public partial class MainWindow : Window
                 : new SolidColorBrush(Color.FromRgb(135, 149, 169));
         }
 
-        var usesPenalties = isArticle && node!.UsesPenalties;
+        var usesPenalties = showArticleDetails && node!.UsesPenalties;
         var arrest = node?.Arrest ?? string.Empty;
         var fine = node?.Fine ?? string.Empty;
         var hasArrest = usesPenalties && !string.IsNullOrWhiteSpace(arrest);
-        var hasStars = isArticle && node?.Stars is not null;
+        var hasStars = showArticleDetails && node?.Stars is not null;
         var hasFine = usesPenalties && !string.IsNullOrWhiteSpace(fine);
         ViewArrestPanel.Visibility = hasArrest || hasStars
             ? Visibility.Visible
@@ -866,8 +867,10 @@ public partial class MainWindow : Window
         ArticleNode? selectedNode = null;
         if (selectedDocumentId is long documentId)
         {
-            selectedNode = _treeNodes.FirstOrDefault(document => document.Id == documentId)?
-                .Children.FirstOrDefault(article => article.Id == selectedId);
+            var selectedDocument = _treeNodes.FirstOrDefault(document => document.Id == documentId);
+            selectedNode = selectedId is long articleId
+                ? selectedDocument?.EnumerateArticles().FirstOrDefault(article => article.Id == articleId)
+                : null;
         }
         else if (selectedId is long documentNodeId)
         {
@@ -965,33 +968,62 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_selectedNode?.ParentArticleId is not null)
+        {
+            return;
+        }
+
         var document = GetSelectedDocument();
         if (document is null)
         {
             return;
         }
 
+        var parentArticle = _selectedNode?.DocumentId is not null ? _selectedNode : null;
+
         try
         {
             TreeFilterTextBox.Clear();
             document.IsExpanded = true;
-            var article = _repository.AddArticle(document.Id, document.UsesArticleType, document.UsesPenalties,
+            var article = _repository.AddArticle(document.Id, parentArticle?.Id,
+                document.UsesArticleType, document.UsesPenalties,
                 document.UsesWeaponLicense, document.UsesDriverLicense, document.UsesHuntingLicense,
                 document.UsesWaterTransportLicense, document.UsesAirTransportLicense, document.UsesAttorneyLicense);
+            if (parentArticle is not null)
+            {
+                ClearSubarticleParentDetails(parentArticle);
+            }
+
             article.DocumentShortName = string.IsNullOrWhiteSpace(document.ShortName)
                 ? document.Name
                 : document.ShortName;
-            document.Children.Add(article);
+            article.ParentArticleNumber = parentArticle?.ArticleNumber ?? string.Empty;
+            var parentNode = parentArticle ?? document;
+            parentNode.Children.Add(article);
+            parentNode.IsExpanded = true;
             RefreshQuickCopyArticleOptions();
             SelectNodeForEditing(article);
             ArticleNumberTextBox.Focus();
             ArticleNumberTextBox.SelectAll();
-            SaveStatusText.Text = "Статья добавлена";
+            SaveStatusText.Text = parentArticle is null ? "Статья добавлена" : "Подстатья добавлена";
         }
         catch (Exception exception)
         {
             ShowDatabaseError(exception);
         }
+    }
+
+    private static void ClearSubarticleParentDetails(ArticleNode article)
+    {
+        article.Stars = null;
+        article.Arrest = string.Empty;
+        article.Fine = string.Empty;
+        article.WeaponLicenseConfiscated = false;
+        article.DriverLicenseConfiscated = false;
+        article.HuntingLicenseConfiscated = false;
+        article.WaterTransportLicenseConfiscated = false;
+        article.AirTransportLicenseConfiscated = false;
+        article.AttorneyLicenseConfiscated = false;
     }
 
     private void MoveNodeUpButton_Click(object sender, RoutedEventArgs e)
@@ -1020,7 +1052,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        var siblings = document?.Children ?? _treeNodes;
+        var siblings = isDocument
+            ? _treeNodes
+            : GetArticleSiblings(_selectedNode, document!);
         var currentIndex = siblings.IndexOf(_selectedNode);
         var targetIndex = currentIndex + offset;
         if (currentIndex < 0 || targetIndex < 0 || targetIndex >= siblings.Count)
@@ -1032,7 +1066,8 @@ public partial class MainWindow : Window
         {
             var moved = isDocument
                 ? _repository.MoveDocument(_selectedNode.Id, offset)
-                : _repository.MoveArticle(document!.Id, _selectedNode.Id, offset);
+                : _repository.MoveArticle(document!.Id, _selectedNode.ParentArticleId,
+                    _selectedNode.Id, offset);
             if (!moved)
             {
                 return;
@@ -1089,12 +1124,13 @@ public partial class MainWindow : Window
         }
 
         var document = _treeNodes.FirstOrDefault(item => item.Id == _selectedNode.DocumentId.Value);
-        var articleIndex = document?.Children.IndexOf(_selectedNode) ?? -1;
+        var siblings = document is null ? null : GetArticleSiblings(_selectedNode, document);
+        var articleIndex = siblings?.IndexOf(_selectedNode) ?? -1;
         MoveNodeUpButton.IsEnabled = _isEditMode && articleIndex > 0;
         MoveNodeDownButton.IsEnabled = _isEditMode &&
-            document is not null &&
+            siblings is not null &&
             articleIndex >= 0 &&
-            articleIndex < document.Children.Count - 1;
+            articleIndex < siblings.Count - 1;
     }
 
     private void ArticleTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
@@ -1203,14 +1239,9 @@ public partial class MainWindow : Window
             foreach (var document in _treeNodes)
             {
                 var documentMatches = hasFilter && MatchesTreeFilter(document, filterGroups);
-                var articlesView = CollectionViewSource.GetDefaultView(document.Children);
-                articlesView.Filter = !hasFilter
-                    ? null
-                    : item => item is ArticleNode article &&
-                              (documentMatches || MatchesTreeFilter(article, filterGroups));
-                articlesView.Refresh();
+                ApplyArticleFilter(document, filterGroups, documentMatches);
 
-                if (hasFilter && !documentMatches && document.Children.Any(article => MatchesTreeFilter(article, filterGroups)))
+                if (hasFilter && !documentMatches && document.Children.Any(article => HasMatchingArticle(article, filterGroups)))
                 {
                     document.IsExpanded = true;
                 }
@@ -1220,7 +1251,7 @@ public partial class MainWindow : Window
                 ? null
                 : item => item is ArticleNode document &&
                           (MatchesTreeFilter(document, filterGroups) ||
-                           document.Children.Any(article => MatchesTreeFilter(article, filterGroups)));
+                           document.Children.Any(article => HasMatchingArticle(article, filterGroups)));
             _documentsView.Refresh();
         }
         finally
@@ -1235,12 +1266,46 @@ public partial class MainWindow : Window
         }
     }
 
+    private static void ApplyArticleFilter(
+        ArticleNode parent,
+        IReadOnlyList<string[]> filterGroups,
+        bool includeAll)
+    {
+        var articlesView = CollectionViewSource.GetDefaultView(parent.Children);
+        articlesView.Filter = filterGroups.Count == 0
+            ? null
+            : item => item is ArticleNode article &&
+                      (includeAll || MatchesTreeFilter(article, filterGroups) ||
+                       article.Children.Any(child => HasMatchingArticle(child, filterGroups)));
+        articlesView.Refresh();
+
+        foreach (var article in parent.Children)
+        {
+            var articleMatches = filterGroups.Count > 0 && MatchesTreeFilter(article, filterGroups);
+            var hasMatchingDescendant = filterGroups.Count > 0 &&
+                article.Children.Any(child => HasMatchingArticle(child, filterGroups));
+            if (!includeAll && hasMatchingDescendant)
+            {
+                article.IsExpanded = true;
+            }
+
+            ApplyArticleFilter(article, filterGroups, includeAll || articleMatches);
+        }
+    }
+
+    private static bool HasMatchingArticle(ArticleNode article, IReadOnlyList<string[]> filterGroups)
+    {
+        return MatchesTreeFilter(article, filterGroups) ||
+               article.Children.Any(child => HasMatchingArticle(child, filterGroups));
+    }
+
     private static bool MatchesTreeFilter(ArticleNode node, IReadOnlyList<string[]> filterGroups)
     {
         return filterGroups.Any(group => group.All(term =>
                 ContainsFilter(node.Name, term) ||
                 ContainsFilter(node.ShortName, term) ||
                 ContainsFilter(node.ArticleNumber, term) ||
+                ContainsFilter(node.TreeCopyLabel, term) ||
                 ContainsFilter(node.ArticleShortTitle, term) ||
                 ContainsFilter(node.SearchLine, term) ||
                 ContainsFilter(node.DocumentShortName, term) ||
@@ -1262,13 +1327,29 @@ public partial class MainWindow : Window
 
         if (node.DocumentId is long documentId)
         {
-            var parent = _treeNodes.FirstOrDefault(document => document.Id == documentId);
-            return parent is not null &&
-                   (MatchesTreeFilter(parent, filterGroups) || MatchesTreeFilter(node, filterGroups));
+            var document = _treeNodes.FirstOrDefault(item => item.Id == documentId);
+            if (document is null || MatchesTreeFilter(document, filterGroups) ||
+                HasMatchingArticle(node, filterGroups))
+            {
+                return document is not null;
+            }
+
+            var parentArticle = FindArticleNode(node.ParentArticleId);
+            while (parentArticle is not null)
+            {
+                if (MatchesTreeFilter(parentArticle, filterGroups))
+                {
+                    return true;
+                }
+
+                parentArticle = FindArticleNode(parentArticle.ParentArticleId);
+            }
+
+            return false;
         }
 
         return MatchesTreeFilter(node, filterGroups) ||
-               node.Children.Any(article => MatchesTreeFilter(article, filterGroups));
+               node.Children.Any(article => HasMatchingArticle(article, filterGroups));
     }
 
     private void EditorTextBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -1357,7 +1438,7 @@ public partial class MainWindow : Window
 
         var message = node.DocumentId is null
             ? $"Удалить документ «{node.Name}» и все вложенные в него статьи? Это действие нельзя отменить."
-            : $"Удалить статью «{node.Name}»? Это действие нельзя отменить.";
+            : $"Удалить статью «{node.Name}» и все вложенные в неё подстатьи? Это действие нельзя отменить.";
         var answer = DialogService.Show(this, message, "Подтверждение удаления",
             MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.Yes)
@@ -1370,7 +1451,11 @@ public partial class MainWindow : Window
             _repository.Delete(node);
             if (node.DocumentId is long documentId)
             {
-                _treeNodes.FirstOrDefault(item => item.Id == documentId)?.Children.Remove(node);
+                var document = _treeNodes.FirstOrDefault(item => item.Id == documentId);
+                var parent = node.ParentArticleId is long parentArticleId
+                    ? FindArticleNode(parentArticleId)
+                    : document;
+                parent?.Children.Remove(node);
             }
             else
             {
@@ -1382,7 +1467,9 @@ public partial class MainWindow : Window
             RefreshQuickCopyArticleOptions();
             SetEditorNode(null);
             UpdateEmptyTreeState();
-            SaveStatusText.Text = node.DocumentId is null ? "Документ удалён" : "Статья удалена";
+            SaveStatusText.Text = node.DocumentId is null
+                ? "Документ удалён"
+                : node.ParentArticleId is null ? "Статья удалена" : "Подстатья удалена";
         }
         catch (Exception exception)
         {
@@ -1398,6 +1485,8 @@ public partial class MainWindow : Window
         }
 
         var isArticle = _selectedNode.DocumentId is not null;
+        var hasSubarticles = isArticle && _selectedNode.Children.Count > 0;
+        var showArticleDetails = isArticle && !hasSubarticles;
         var title = isArticle ? ArticleNumberTextBox.Text.Trim() : NameTextBox.Text.Trim();
         var shortTitle = isArticle ? null : ShortNameTextBox.Text.Trim();
         var articleShortTitle = isArticle ? ArticleShortTitleTextBox.Text.Trim() : null;
@@ -1412,18 +1501,18 @@ public partial class MainWindow : Window
         var usesAirTransportLicense = !isArticle && UsesAirTransportLicenseCheckBox.IsChecked == true;
         var usesAttorneyLicense = !isArticle && UsesAttorneyLicenseCheckBox.IsChecked == true;
         var articleLink = isArticle ? ArticleLinkTextBox.Text.Trim() : null;
-        var arrest = isArticle ? ArrestTextBox.Text.Trim() : null;
-        var fine = isArticle ? FineTextBox.Text.Trim() : null;
-        var weaponLicenseConfiscated = isArticle && WeaponLicenseCheckBox.IsChecked == true;
-        var driverLicenseConfiscated = isArticle && DriverLicenseCheckBox.IsChecked == true;
-        var huntingLicenseConfiscated = isArticle && HuntingLicenseCheckBox.IsChecked == true;
-        var waterTransportLicenseConfiscated = isArticle && WaterTransportLicenseCheckBox.IsChecked == true;
-        var airTransportLicenseConfiscated = isArticle && AirTransportLicenseCheckBox.IsChecked == true;
-        var attorneyLicenseConfiscated = isArticle && AttorneyLicenseCheckBox.IsChecked == true;
+        var arrest = showArticleDetails ? ArrestTextBox.Text.Trim() : null;
+        var fine = showArticleDetails ? FineTextBox.Text.Trim() : null;
+        var weaponLicenseConfiscated = showArticleDetails && WeaponLicenseCheckBox.IsChecked == true;
+        var driverLicenseConfiscated = showArticleDetails && DriverLicenseCheckBox.IsChecked == true;
+        var huntingLicenseConfiscated = showArticleDetails && HuntingLicenseCheckBox.IsChecked == true;
+        var waterTransportLicenseConfiscated = showArticleDetails && WaterTransportLicenseCheckBox.IsChecked == true;
+        var airTransportLicenseConfiscated = showArticleDetails && AirTransportLicenseCheckBox.IsChecked == true;
+        var attorneyLicenseConfiscated = showArticleDetails && AttorneyLicenseCheckBox.IsChecked == true;
         var link = isArticle ? articleLink : documentLink;
         var body = isArticle ? ArticleBodyTextBox.Text : string.Empty;
         var articleType = isArticle ? GetSelectedArticleType() : null;
-        int? stars = isArticle ? _pendingStars : null;
+        int? stars = showArticleDetails ? _pendingStars : null;
 
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -1470,6 +1559,11 @@ public partial class MainWindow : Window
                 _selectedNode.ArticleNumber = title;
                 _selectedNode.ArticleShortTitle = articleShortTitle ?? string.Empty;
                 _selectedNode.ArticleType = articleType;
+                foreach (var subarticle in _selectedNode.Children)
+                {
+                    subarticle.ArticleType = articleType;
+                    subarticle.ParentArticleNumber = title;
+                }
                 _selectedNode.Stars = stars;
                 _selectedNode.ArticleLink = articleLink ?? string.Empty;
                 _selectedNode.Arrest = arrest ?? string.Empty;
@@ -1495,7 +1589,7 @@ public partial class MainWindow : Window
                 _selectedNode.UsesAirTransportLicense = usesAirTransportLicense;
                 _selectedNode.UsesAttorneyLicense = usesAttorneyLicense;
                 var documentLabel = string.IsNullOrWhiteSpace(shortTitle) ? title : shortTitle;
-                foreach (var article in _selectedNode.Children)
+                foreach (var article in _selectedNode.EnumerateArticles())
                 {
                     article.DocumentShortName = documentLabel;
                     article.UsesArticleType = usesArticleType;
@@ -1578,12 +1672,13 @@ public partial class MainWindow : Window
         ArticleNumberTextBox.IsEnabled = isArticle && _isEditMode;
         ArticleShortTitleTextBox.IsEnabled = isArticle && _isEditMode;
         ArticleLinkTextBox.IsEnabled = isArticle && _isEditMode;
-        var showWeaponLicense = isArticle && node!.UsesWeaponLicense;
-        var showDriverLicense = isArticle && node!.UsesDriverLicense;
-        var showHuntingLicense = isArticle && node!.UsesHuntingLicense;
-        var showWaterTransportLicense = isArticle && node!.UsesWaterTransportLicense;
-        var showAirTransportLicense = isArticle && node!.UsesAirTransportLicense;
-        var showAttorneyLicense = isArticle && node!.UsesAttorneyLicense;
+        var showArticleDetails = isArticle && node!.Children.Count == 0;
+        var showWeaponLicense = showArticleDetails && node!.UsesWeaponLicense;
+        var showDriverLicense = showArticleDetails && node!.UsesDriverLicense;
+        var showHuntingLicense = showArticleDetails && node!.UsesHuntingLicense;
+        var showWaterTransportLicense = showArticleDetails && node!.UsesWaterTransportLicense;
+        var showAirTransportLicense = showArticleDetails && node!.UsesAirTransportLicense;
+        var showAttorneyLicense = showArticleDetails && node!.UsesAttorneyLicense;
         ArticleLicensesEditorPanel.Visibility = showWeaponLicense || showDriverLicense || showHuntingLicense ||
                                                 showWaterTransportLicense || showAirTransportLicense || showAttorneyLicense
             ? Visibility.Visible
@@ -1600,7 +1695,7 @@ public partial class MainWindow : Window
         WaterTransportLicenseCheckBox.IsEnabled = showWaterTransportLicense && _isEditMode;
         AirTransportLicenseCheckBox.IsEnabled = showAirTransportLicense && _isEditMode;
         AttorneyLicenseCheckBox.IsEnabled = showAttorneyLicense && _isEditMode;
-        var showPenalties = isArticle && node!.UsesPenalties;
+        var showPenalties = showArticleDetails && node!.UsesPenalties;
         ArrestLabel.Visibility = showPenalties ? Visibility.Visible : Visibility.Collapsed;
         ArrestTextBox.Visibility = showPenalties ? Visibility.Visible : Visibility.Collapsed;
         FineLabel.Visibility = showPenalties ? Visibility.Visible : Visibility.Collapsed;
@@ -1610,17 +1705,22 @@ public partial class MainWindow : Window
         var showArticleType = isArticle && node!.UsesArticleType;
         ArticleTypeLabel.Visibility = showArticleType ? Visibility.Visible : Visibility.Collapsed;
         ArticleTypeComboBox.Visibility = showArticleType ? Visibility.Visible : Visibility.Collapsed;
-        ArticleTypeComboBox.IsEnabled = showArticleType && _isEditMode;
+        ArticleTypeComboBox.IsEnabled = showArticleType && node!.ParentArticleId is null && _isEditMode;
+        ArticleTypeComboBox.ToolTip = node?.ParentArticleId is not null
+            ? "Тип статьи скопирован из родительской статьи и не редактируется"
+            : null;
+        ArticleStarsLabel.Visibility = showArticleDetails ? Visibility.Visible : Visibility.Collapsed;
+        StarsPanel.Visibility = showArticleDetails ? Visibility.Visible : Visibility.Collapsed;
         ArticleTypeColumn.Width = showArticleType
-            ? new GridLength(0.9, GridUnitType.Star)
+            ? new GridLength(showArticleDetails ? 0.9 : 1, GridUnitType.Star)
             : new GridLength(1, GridUnitType.Star);
-        ArticleTypeStarsGapColumn.Width = showArticleType ? new GridLength(8) : new GridLength(0);
-        ArticleStarsColumn.Width = showArticleType
+        ArticleTypeStarsGapColumn.Width = showArticleType && showArticleDetails ? new GridLength(8) : new GridLength(0);
+        ArticleStarsColumn.Width = showArticleDetails && showArticleType
             ? new GridLength(1.1, GridUnitType.Star)
             : new GridLength(0);
         Grid.SetColumn(StarsPanel, showArticleType ? 4 : 2);
         Grid.SetColumnSpan(StarsPanel, showArticleType ? 1 : 3);
-        StarsPanel.IsEnabled = isArticle && _isEditMode;
+        StarsPanel.IsEnabled = showArticleDetails && _isEditMode;
         ArticleBodyTextBox.IsEnabled = isArticle && _isEditMode;
         SaveButton.IsEnabled = false;
         DeleteButton.IsEnabled = hasNode && _isEditMode;
@@ -1661,6 +1761,12 @@ public partial class MainWindow : Window
         };
         EditorHeading.Text = node?.Type ?? "Редактор";
         EditorHintText.Visibility = isDocument ? Visibility.Collapsed : Visibility.Visible;
+        AddArticleButton.Content = node?.DocumentId is null ? "＋  Статья" : "＋  Подстатья";
+        AddArticleButton.ToolTip = node?.ParentArticleId is not null
+            ? "У подстатьи не может быть своих подстатей"
+            : node?.DocumentId is null
+                ? "Создать статью внутри выбранного документа"
+                : "Создать подстатью внутри выбранной статьи";
         EditorSaveStatusText.Text = string.Empty;
 
         if (node is null)
@@ -1675,10 +1781,13 @@ public partial class MainWindow : Window
         else
         {
             var parent = _treeNodes.FirstOrDefault(item => item.Id == node.DocumentId.Value);
+            var parentArticle = FindArticleNode(node.ParentArticleId);
             EditorHintText.Text = parent is null
                 ? "Статья"
-                : $"Статья в документе «{parent.Name}»";
-            AddArticleButton.IsEnabled = parent is not null && _isEditMode;
+                : parentArticle is null
+                    ? $"Статья в документе «{parent.Name}»"
+                    : $"Подстатья в статье «{parentArticle.Name}» документа «{parent.Name}». Тип скопирован из статьи.";
+            AddArticleButton.IsEnabled = parent is not null && node.ParentArticleId is null && _isEditMode;
         }
 
         _isLoadingEditor = false;
@@ -1713,6 +1822,25 @@ public partial class MainWindow : Window
         return _treeNodes.FirstOrDefault(item => item.Id == _selectedNode.DocumentId.Value);
     }
 
+    private ObservableCollection<ArticleNode> GetArticleSiblings(ArticleNode article, ArticleNode document)
+    {
+        return article.ParentArticleId is long parentId
+            ? FindArticleNode(parentId)?.Children ?? document.Children
+            : document.Children;
+    }
+
+    private ArticleNode? FindArticleNode(long id)
+    {
+        return _treeNodes
+            .SelectMany(document => document.EnumerateArticles())
+            .FirstOrDefault(article => article.Id == id);
+    }
+
+    private ArticleNode? FindArticleNode(long? id)
+    {
+        return id is long articleId ? FindArticleNode(articleId) : null;
+    }
+
     private void SelectNodeForEditing(ArticleNode node)
     {
         SelectTreeItem(node);
@@ -1741,28 +1869,46 @@ public partial class MainWindow : Window
 
     private TreeViewItem? GetTreeItemContainer(ArticleNode node)
     {
-        TreeViewItem? container;
-        if (node.DocumentId is long documentId)
+        if (node.DocumentId is not long documentId)
         {
-            var parent = _treeNodes.FirstOrDefault(item => item.Id == documentId);
-            if (parent is null)
+            ArticleTree.UpdateLayout();
+            return ArticleTree.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
+        }
+
+        var document = _treeNodes.FirstOrDefault(item => item.Id == documentId);
+        if (document is null)
+        {
+            return null;
+        }
+
+        document.IsExpanded = true;
+        ArticleTree.UpdateLayout();
+        var container = ArticleTree.ItemContainerGenerator.ContainerFromItem(document) as TreeViewItem;
+        container?.UpdateLayout();
+
+        if (node.ParentArticleId is long parentArticleId)
+        {
+            var ancestors = new Stack<ArticleNode>();
+            var ancestor = FindArticleNode(parentArticleId);
+            while (ancestor is not null)
             {
-                return null;
+                ancestors.Push(ancestor);
+                ancestor = FindArticleNode(ancestor.ParentArticleId);
             }
 
-            parent.IsExpanded = true;
-            ArticleTree.UpdateLayout();
-            var parentContainer = ArticleTree.ItemContainerGenerator.ContainerFromItem(parent) as TreeViewItem;
-            parentContainer?.UpdateLayout();
-            container = parentContainer?.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
-        }
-        else
-        {
-            ArticleTree.UpdateLayout();
-            container = ArticleTree.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
+            while (ancestors.Count > 0)
+            {
+                var parentArticle = ancestors.Pop();
+                parentArticle.IsExpanded = true;
+                container?.UpdateLayout();
+                container = container?.ItemContainerGenerator.ContainerFromItem(parentArticle) as TreeViewItem;
+                container?.UpdateLayout();
+            }
+
+            return container?.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
         }
 
-        return container;
+        return container?.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
     }
 
     private void UpdateEmptyTreeState()

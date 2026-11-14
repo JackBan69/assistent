@@ -22,10 +22,9 @@ public sealed class QuickCopyArticleOption : INotifyPropertyChanged, IDisposable
     {
         get
         {
-            var articleNumber = string.IsNullOrWhiteSpace(Article.ArticleNumber)
-                ? Article.Name
-                : Article.ArticleNumber;
-            return $"{articleNumber.Trim()} {Article.DocumentShortName.Trim()}".Trim();
+            return string.IsNullOrWhiteSpace(Article.ArticleNumber)
+                ? $"{Article.Name.Trim()} {Article.DocumentShortName.Trim()}".Trim()
+                : Article.TreeCopyLabel;
         }
     }
 
@@ -54,8 +53,7 @@ public sealed class QuickCopyArticleOption : INotifyPropertyChanged, IDisposable
     private void Article_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(ArticleNode.Name) or
-            nameof(ArticleNode.ArticleNumber) or
-            nameof(ArticleNode.DocumentShortName))
+            nameof(ArticleNode.TreeCopyLabel))
         {
             OnPropertyChanged(nameof(Caption));
         }
