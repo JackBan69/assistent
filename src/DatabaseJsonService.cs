@@ -62,7 +62,7 @@ internal sealed class DatabaseJsonService
         {
             command.Transaction = transaction;
             command.CommandText = """
-                SELECT DocumentId, Title, ArticleNumber, ShortTitle, ArticleType, Stars, SortOrder,
+                SELECT DocumentId, ArticleNumber, ShortTitle, ArticleType, Stars, SortOrder,
                        Body, ArticleLink, Arrest, Fine, WeaponLicenseConfiscated,
                        DriverLicenseConfiscated, HuntingLicenseConfiscated,
                        WaterTransportLicenseConfiscated, AirTransportLicenseConfiscated,
@@ -73,28 +73,27 @@ internal sealed class DatabaseJsonService
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                var arrest = reader.IsDBNull(9) ? null : reader.GetString(9);
-                var fine = reader.IsDBNull(10) ? null : reader.GetString(10);
+                var arrest = reader.IsDBNull(8) ? null : reader.GetString(8);
+                var fine = reader.IsDBNull(9) ? null : reader.GetString(9);
                 articlesByDocumentId[reader.GetInt64(0)].Add(new ContentRepository.DatabaseExportArticleNested(
                     reader.GetString(1),
-                    reader.GetString(2),
-                    reader.IsDBNull(4) ? null : reader.GetString(4),
-                    reader.IsDBNull(5) ? null : reader.GetInt32(5),
-                    reader.GetInt32(6),
-                    reader.GetString(7))
+                    reader.IsDBNull(3) ? null : reader.GetString(3),
+                    reader.IsDBNull(4) ? null : reader.GetInt32(4),
+                    reader.GetInt32(5),
+                    reader.GetString(6))
                 {
-                    ShortTitle = reader.IsDBNull(3) || string.IsNullOrWhiteSpace(reader.GetString(3))
+                    ShortTitle = reader.IsDBNull(2) || string.IsNullOrWhiteSpace(reader.GetString(2))
                         ? null
-                        : reader.GetString(3),
-                    Link = reader.GetString(8),
+                        : reader.GetString(2),
+                    Link = reader.GetString(7),
                     Arrest = string.IsNullOrWhiteSpace(arrest) ? null : arrest,
                     Fine = string.IsNullOrWhiteSpace(fine) ? null : fine,
-                    WeaponLicenseConfiscated = reader.GetInt64(11) != 0,
-                    DriverLicenseConfiscated = reader.GetInt64(12) != 0,
-                    HuntingLicenseConfiscated = reader.GetInt64(13) != 0,
-                    WaterTransportLicenseConfiscated = reader.GetInt64(14) != 0,
-                    AirTransportLicenseConfiscated = reader.GetInt64(15) != 0,
-                    AttorneyLicenseConfiscated = reader.GetInt64(16) != 0
+                    WeaponLicenseConfiscated = reader.GetInt64(10) != 0,
+                    DriverLicenseConfiscated = reader.GetInt64(11) != 0,
+                    HuntingLicenseConfiscated = reader.GetInt64(12) != 0,
+                    WaterTransportLicenseConfiscated = reader.GetInt64(13) != 0,
+                    AirTransportLicenseConfiscated = reader.GetInt64(14) != 0,
+                    AttorneyLicenseConfiscated = reader.GetInt64(15) != 0
                 });
             }
         }
@@ -124,7 +123,7 @@ internal sealed class DatabaseJsonService
 
         var export = new ContentRepository.DatabaseExportPayloadNested(
             Format: "Assistent.DatabaseExport",
-            SchemaVersion: 11,
+            SchemaVersion: 12,
             ExportedAtUtc: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
             Documents: documents);
 
@@ -134,7 +133,7 @@ internal sealed class DatabaseJsonService
     public (int DocumentsCreated, int ArticlesCreated) ImportFromJson(string json)
     {
         var schemaVersion = ReadSchemaVersion(json);
-        if (schemaVersion is 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11)
+        if (schemaVersion is 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12)
         {
             return ImportNestedDocumentsFromJson(json, schemaVersion);
         }
@@ -253,14 +252,13 @@ internal sealed class DatabaseJsonService
             insertArticle.Transaction = transaction;
             insertArticle.CommandText = """
                 INSERT INTO Articles (
-                    DocumentId, Title, ArticleNumber, ArticleType, Stars, SortOrder,
+                    DocumentId, ArticleNumber, ArticleType, Stars, SortOrder,
                     Body, CreatedUtc, UpdatedUtc)
                 VALUES (
-                    $documentId, $title, $number, $articleType, $stars, $sortOrder,
+                    $documentId, $number, $articleType, $stars, $sortOrder,
                     $body, $createdUtc, $updatedUtc);
                 """;
             var documentIdParameter = insertArticle.Parameters.Add("$documentId", SqliteType.Integer);
-            var titleParameter = insertArticle.Parameters.Add("$title", SqliteType.Text);
             var numberParameter = insertArticle.Parameters.Add("$number", SqliteType.Text);
             var typeParameter = insertArticle.Parameters.Add("$articleType", SqliteType.Text);
             var starsParameter = insertArticle.Parameters.Add("$stars", SqliteType.Integer);
@@ -271,11 +269,8 @@ internal sealed class DatabaseJsonService
 
             foreach (var article in payload.Articles)
             {
-                var number = string.IsNullOrWhiteSpace(article.Number)
-                    ? article.Title ?? string.Empty
-                    : article.Number;
+                var number = article.Number ?? string.Empty;
                 documentIdParameter.Value = newDocumentIds[article.DocumentId];
-                titleParameter.Value = article.Title ?? number;
                 numberParameter.Value = number;
                 typeParameter.Value = (object?)article.Type ?? DBNull.Value;
                 starsParameter.Value = (object?)article.Stars ?? DBNull.Value;
@@ -430,20 +425,19 @@ internal sealed class DatabaseJsonService
         insertArticle.Transaction = transaction;
         insertArticle.CommandText = """
             INSERT INTO Articles (
-                DocumentId, Title, ArticleNumber, ShortTitle, ArticleType, Stars, SortOrder,
+                DocumentId, ArticleNumber, ShortTitle, ArticleType, Stars, SortOrder,
                 Body, ArticleLink, Arrest, Fine, WeaponLicenseConfiscated,
                 DriverLicenseConfiscated, HuntingLicenseConfiscated,
                 WaterTransportLicenseConfiscated, AirTransportLicenseConfiscated,
                 AttorneyLicenseConfiscated, CreatedUtc, UpdatedUtc)
             VALUES (
-                $documentId, $title, $number, $shortTitle, $articleType, $stars, $sortOrder,
+                $documentId, $number, $shortTitle, $articleType, $stars, $sortOrder,
                 $body, $articleLink, $arrest, $fine, $weaponLicenseConfiscated,
                 $driverLicenseConfiscated, $huntingLicenseConfiscated,
                 $waterTransportLicenseConfiscated, $airTransportLicenseConfiscated,
                 $attorneyLicenseConfiscated, $createdUtc, $updatedUtc);
             """;
         var articleDocumentIdParameter = insertArticle.Parameters.Add("$documentId", SqliteType.Integer);
-        var articleTitleParameter = insertArticle.Parameters.Add("$title", SqliteType.Text);
         var numberParameter = insertArticle.Parameters.Add("$number", SqliteType.Text);
         var articleShortTitleParameter = insertArticle.Parameters.Add("$shortTitle", SqliteType.Text);
         var typeParameter = insertArticle.Parameters.Add("$articleType", SqliteType.Text);
@@ -485,10 +479,9 @@ internal sealed class DatabaseJsonService
             foreach (var article in document.Articles)
             {
                 var number = string.IsNullOrWhiteSpace(article.Number)
-                    ? article.Title ?? string.Empty
+                    ? string.Empty
                     : article.Number;
                 articleDocumentIdParameter.Value = newDocumentId;
-                articleTitleParameter.Value = article.Title ?? number;
                 numberParameter.Value = number;
                 articleShortTitleParameter.Value = article.ShortTitle ?? string.Empty;
                 typeParameter.Value = (object?)article.Type ?? DBNull.Value;

@@ -70,7 +70,7 @@ public sealed partial class ContentRepository
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT Id, DocumentId, ArticleNumber, ShortTitle, Title, ArticleType, Stars, Body,
+                SELECT Id, DocumentId, ArticleNumber, ShortTitle, ArticleType, Stars, Body,
                        ArticleLink, Arrest, Fine, WeaponLicenseConfiscated,
                        DriverLicenseConfiscated, HuntingLicenseConfiscated,
                        WaterTransportLicenseConfiscated, AirTransportLicenseConfiscated,
@@ -88,27 +88,23 @@ public sealed partial class ContentRepository
                 }
 
                 var articleNumber = reader.GetString(2);
-                if (string.IsNullOrWhiteSpace(articleNumber))
-                {
-                    articleNumber = reader.GetString(4);
-                }
 
                 document.Children.Add(new ArticleNode(
                     reader.GetInt64(0),
                     documentId,
                     string.IsNullOrWhiteSpace(articleNumber) ? "Новая статья" : articleNumber,
                     "Статья",
-                    body: reader.GetString(7),
+                    body: reader.GetString(6),
                     articleNumber: articleNumber,
                     articleShortTitle: reader.GetString(3),
-                    articleType: reader.IsDBNull(5) ? null : reader.GetString(5),
-                    stars: reader.IsDBNull(6) ? null : reader.GetInt32(6),
+                    articleType: reader.IsDBNull(4) ? null : reader.GetString(4),
+                    stars: reader.IsDBNull(5) ? null : reader.GetInt32(5),
                     documentShortName: string.IsNullOrWhiteSpace(document.ShortName)
                         ? document.Name
                         : document.ShortName,
-                    articleLink: reader.GetString(8),
-                    arrest: reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
-                    fine: reader.IsDBNull(10) ? string.Empty : reader.GetString(10),
+                    articleLink: reader.GetString(7),
+                    arrest: reader.IsDBNull(8) ? string.Empty : reader.GetString(8),
+                    fine: reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
                     usesArticleType: document.UsesArticleType,
                     usesPenalties: document.UsesPenalties,
                     usesWeaponLicense: document.UsesWeaponLicense,
@@ -117,12 +113,12 @@ public sealed partial class ContentRepository
                     usesWaterTransportLicense: document.UsesWaterTransportLicense,
                     usesAirTransportLicense: document.UsesAirTransportLicense,
                     usesAttorneyLicense: document.UsesAttorneyLicense,
-                    weaponLicenseConfiscated: reader.GetInt64(11) != 0,
-                    driverLicenseConfiscated: reader.GetInt64(12) != 0,
-                    huntingLicenseConfiscated: reader.GetInt64(13) != 0,
-                    waterTransportLicenseConfiscated: reader.GetInt64(14) != 0,
-                    airTransportLicenseConfiscated: reader.GetInt64(15) != 0,
-                    attorneyLicenseConfiscated: reader.GetInt64(16) != 0));
+                    weaponLicenseConfiscated: reader.GetInt64(10) != 0,
+                    driverLicenseConfiscated: reader.GetInt64(11) != 0,
+                    huntingLicenseConfiscated: reader.GetInt64(12) != 0,
+                    waterTransportLicenseConfiscated: reader.GetInt64(13) != 0,
+                    airTransportLicenseConfiscated: reader.GetInt64(14) != 0,
+                    attorneyLicenseConfiscated: reader.GetInt64(15) != 0));
             }
         }
 
@@ -406,10 +402,9 @@ public sealed partial class ContentRepository
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO Articles (DocumentId, Title, ArticleNumber, Body, SortOrder, CreatedUtc, UpdatedUtc)
+            INSERT INTO Articles (DocumentId, ArticleNumber, Body, SortOrder, CreatedUtc, UpdatedUtc)
             VALUES (
                 $documentId,
-                $title,
                 '',
                 '',
                 COALESCE((SELECT MAX(SortOrder) + 1 FROM Articles WHERE DocumentId = $documentId), 0),
@@ -417,7 +412,6 @@ public sealed partial class ContentRepository
                 $now);
             """;
         command.Parameters.AddWithValue("$documentId", documentId);
-        command.Parameters.AddWithValue("$title", title);
         command.Parameters.AddWithValue("$now", now);
         command.ExecuteNonQuery();
 
@@ -580,8 +574,7 @@ public sealed partial class ContentRepository
         {
             command.CommandText = """
                 UPDATE Articles
-                SET Title = $title,
-                    ArticleNumber = $title,
+                SET ArticleNumber = $title,
                     ShortTitle = $articleShortTitle,
                     ArticleType = $articleType,
                     Stars = $stars,

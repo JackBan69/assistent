@@ -39,7 +39,6 @@ internal sealed class DatabaseSchemaManager
             CREATE TABLE IF NOT EXISTS Articles (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 DocumentId INTEGER NOT NULL,
-                Title TEXT NOT NULL DEFAULT '',
                 ArticleNumber TEXT NOT NULL DEFAULT '',
                 ShortTitle TEXT NOT NULL DEFAULT '',
                 ArticleType TEXT NULL,
@@ -117,11 +116,16 @@ internal sealed class DatabaseSchemaManager
             migrateDocumentOrder.ExecuteNonQuery();
         }
 
-        if (EnsureArticleColumn(connection, "ArticleNumber", "TEXT NOT NULL DEFAULT ''"))
+        EnsureArticleColumn(connection, "ArticleNumber", "TEXT NOT NULL DEFAULT ''");
+        if (ArticleColumnExists(connection, "Title"))
         {
-            using var migrateNumbers = connection.CreateCommand();
-            migrateNumbers.CommandText = "UPDATE Articles SET ArticleNumber = Title WHERE ArticleNumber = '';";
-            migrateNumbers.ExecuteNonQuery();
+            using (var migrateNumbers = connection.CreateCommand())
+            {
+                migrateNumbers.CommandText = "UPDATE Articles SET ArticleNumber = Title WHERE (ArticleNumber IS NULL OR ArticleNumber = '') AND Title IS NOT NULL AND Title <> '';";
+                migrateNumbers.ExecuteNonQuery();
+            }
+
+            DropArticleColumn(connection, "Title");
         }
 
         EnsureArticleColumn(connection, "ArticleType", "TEXT NULL");
@@ -243,17 +247,9 @@ internal sealed class DatabaseSchemaManager
 
     private static bool EnsureArticleColumn(SqliteConnection connection, string columnName, string definition)
     {
-        using (var check = connection.CreateCommand())
+        if (ArticleColumnExists(connection, columnName))
         {
-            check.CommandText = "PRAGMA table_info(Articles);";
-            using var reader = check.ExecuteReader();
-            while (reader.Read())
-            {
-                if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
-                {
-                    return false;
-                }
-            }
+            return false;
         }
 
         using var alter = connection.CreateCommand();
@@ -262,24 +258,25 @@ internal sealed class DatabaseSchemaManager
         return true;
     }
 
-    private static void DropArticleColumn(SqliteConnection connection, string columnName)
+    private static bool ArticleColumnExists(SqliteConnection connection, string columnName)
     {
-        var columnExists = false;
-        using (var check = connection.CreateCommand())
+        using var check = connection.CreateCommand();
+        check.CommandText = "PRAGMA table_info(Articles);";
+        using var reader = check.ExecuteReader();
+        while (reader.Read())
         {
-            check.CommandText = "PRAGMA table_info(Articles);";
-            using var reader = check.ExecuteReader();
-            while (reader.Read())
+            if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
             {
-                if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
-                {
-                    columnExists = true;
-                    break;
-                }
+                return true;
             }
         }
 
-        if (columnExists)
+        return false;
+    }
+
+    private static void DropArticleColumn(SqliteConnection connection, string columnName)
+    {
+        if (ArticleColumnExists(connection, columnName))
         {
             using var alter = connection.CreateCommand();
             alter.CommandText = $"ALTER TABLE Articles DROP COLUMN {columnName};";

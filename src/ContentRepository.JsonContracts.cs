@@ -21,7 +21,6 @@ public sealed partial class ContentRepository
     public sealed record DatabaseExportArticle(
         long Id,
         long DocumentId,
-        string Title,
         string Number,
         string? Type,
         int? Stars,
@@ -56,7 +55,6 @@ public sealed partial class ContentRepository
     }
 
     public sealed record DatabaseExportArticleNested(
-        string Title,
         string Number,
         string? Type,
         int? Stars,
