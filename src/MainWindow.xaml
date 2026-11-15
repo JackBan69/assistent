@@ -836,13 +836,21 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Margin="0,0,0,7">
-                  <TextBlock x:Name="ViewTitleText"
-                             Text="Выберите запись"
-                             Foreground="#F3F6FB"
-                             FontSize="20"
-                             FontWeight="SemiBold"
-                             TextWrapping="NoWrap"
-                             TextTrimming="CharacterEllipsis" />
+                  <Border x:Name="ViewDocumentTitlePanel"
+                          Background="#332A3544"
+                          BorderBrush="#39495C"
+                          BorderThickness="1"
+                          CornerRadius="8"
+                          Padding="9"
+                          Visibility="Collapsed">
+                    <TextBlock x:Name="ViewTitleText"
+                               Text="Выберите запись"
+                               Foreground="#F3F6FB"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               TextWrapping="NoWrap"
+                               TextTrimming="CharacterEllipsis" />
+                  </Border>
                   <Border x:Name="ViewMetadataPanel"
                           Background="#332A3544"
                           BorderBrush="#39495C"

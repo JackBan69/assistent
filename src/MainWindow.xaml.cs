@@ -530,6 +530,7 @@ public partial class MainWindow : Window
         }
 
         ViewTitleText.Visibility = isArticle ? Visibility.Collapsed : Visibility.Visible;
+        ViewDocumentTitlePanel.Visibility = isArticle ? Visibility.Collapsed : Visibility.Visible;
         ViewEmptyHint.Visibility = hasNode ? Visibility.Collapsed : Visibility.Visible;
         var articleTitle = node is null
             ? string.Empty
