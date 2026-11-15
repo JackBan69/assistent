@@ -534,7 +534,7 @@ public partial class MainWindow : Window
         ViewEmptyHint.Visibility = hasNode ? Visibility.Collapsed : Visibility.Visible;
         var articleTitle = node is null
             ? string.Empty
-            : $"{node.ArticleNumber} {node.DocumentShortName}".Trim();
+            : node.TreeCopyLabel;
         var articleLink = isArticle ? node?.ArticleLink.Trim() : null;
         ViewArticleNumberText.Inlines.Clear();
         if (isArticle && TryCreateWebUri(articleLink, out var articleUri))
