@@ -499,7 +499,6 @@ public partial class MainWindow : Window
         EditModeToggleButton.ToolTip = _isEditMode
             ? "Переключить в режим просмотра"
             : "Включить режим редактирования";
-        ImportDatabaseButton.IsEnabled = _isEditMode;
         _isUpdatingModeControls = false;
     }
 
@@ -803,16 +802,6 @@ public partial class MainWindow : Window
 
     private void ImportDatabaseButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!_isEditMode)
-        {
-            DialogService.Show(this,
-                "Переключитесь в режим редактирования, чтобы добавлять документы и статьи.",
-                "Импорт JSON",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-            return;
-        }
-
         if (_isDirty && !SaveCurrentNode())
         {
             return;
