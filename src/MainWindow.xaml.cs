@@ -576,8 +576,10 @@ public partial class MainWindow : Window
         ViewMetadataPanel.Margin = isArticle ? new Thickness(0) : new Thickness(0, 10, 0, 0);
 
         var hasType = isArticle && node!.UsesArticleType && !string.IsNullOrWhiteSpace(node.ArticleType);
-        ViewArticleTypeBadge.Visibility = hasType ? Visibility.Visible : Visibility.Collapsed;
-        ViewTypeText.Text = node?.ArticleType ?? string.Empty;
+        ViewArticleTypeBadges.Visibility = hasType ? Visibility.Visible : Visibility.Collapsed;
+        ViewArticleTypeBadges.ItemsSource = hasType
+            ? ArticleTypeCatalog.GetOrderedTypes(node!.ArticleType)
+            : null;
         var showArticleRating = showArticleDetails && node!.UsesRating;
         ViewStarsDisplay.Visibility = showArticleRating ? Visibility.Visible : Visibility.Collapsed;
 
@@ -1353,8 +1355,14 @@ public partial class MainWindow : Window
         MarkEditorDirty();
     }
 
-    private void ArticleField_Changed(object sender, SelectionChangedEventArgs e)
+    private void ArticleTypeCheckBox_Changed(object sender, RoutedEventArgs e)
     {
+        if (_isLoadingEditor)
+        {
+            return;
+        }
+
+        UpdateArticleTypeSummary();
         MarkEditorDirty();
     }
 
@@ -1704,11 +1712,16 @@ public partial class MainWindow : Window
         FineTextBox.IsEnabled = showPenalties && _isEditMode;
         var showArticleType = isArticle && node!.UsesArticleType;
         ArticleTypeLabel.Visibility = showArticleType ? Visibility.Visible : Visibility.Collapsed;
-        ArticleTypeComboBox.Visibility = showArticleType ? Visibility.Visible : Visibility.Collapsed;
-        ArticleTypeComboBox.IsEnabled = showArticleType && node!.ParentArticleId is null && _isEditMode;
-        ArticleTypeComboBox.ToolTip = node?.ParentArticleId is not null
+        ArticleTypeToggleButton.Visibility = showArticleType ? Visibility.Visible : Visibility.Collapsed;
+        ArticleTypeToggleButton.IsEnabled = showArticleType && node!.ParentArticleId is null && _isEditMode;
+        RegionalArticleTypeCheckBox.IsEnabled = ArticleTypeToggleButton.IsEnabled;
+        FederalArticleTypeCheckBox.IsEnabled = ArticleTypeToggleButton.IsEnabled;
+        FinancialArticleTypeCheckBox.IsEnabled = ArticleTypeToggleButton.IsEnabled;
+        MilitaryArticleTypeCheckBox.IsEnabled = ArticleTypeToggleButton.IsEnabled;
+        ArticleTypeToggleButton.ToolTip = node?.ParentArticleId is not null
             ? "Тип статьи скопирован из родительской статьи и не редактируется"
-            : null;
+            : showArticleType ? "Можно выбрать несколько типов" : null;
+        ArticleTypeToggleButton.IsChecked = false;
         var showArticleRating = showArticleDetails && node!.UsesRating;
         ArticleStarsLabel.Visibility = showArticleRating ? Visibility.Visible : Visibility.Collapsed;
         StarsPanel.Visibility = showArticleRating ? Visibility.Visible : Visibility.Collapsed;
@@ -1752,15 +1765,12 @@ public partial class MainWindow : Window
         ArticleBodyTextBox.Text = node?.Body ?? string.Empty;
         _pendingStars = isArticle ? node!.Stars : null;
         UpdateStarButtons();
-        ArticleTypeComboBox.SelectedIndex = node?.ArticleType switch
-        {
-            "Р" or "Региональная" => 1,
-            "Ф" or "Федеральная" => 2,
-            "Р/Ф" or "Обе" or "Федеральная и региональная" => 3,
-            "ФИН" => 4,
-            "В" => 5,
-            _ => 0
-        };
+        var articleTypes = ArticleTypeCatalog.Parse(node?.ArticleType);
+        RegionalArticleTypeCheckBox.IsChecked = articleTypes.Contains("Р");
+        FederalArticleTypeCheckBox.IsChecked = articleTypes.Contains("Ф");
+        FinancialArticleTypeCheckBox.IsChecked = articleTypes.Contains("ФИН");
+        MilitaryArticleTypeCheckBox.IsChecked = articleTypes.Contains("В");
+        UpdateArticleTypeSummary();
         EditorHeading.Text = node?.Type ?? "Редактор";
         EditorHintText.Visibility = isDocument ? Visibility.Collapsed : Visibility.Visible;
         AddArticleButton.Content = node?.DocumentId is null ? "＋  Статья" : "＋  Подстатья";
@@ -1799,14 +1809,37 @@ public partial class MainWindow : Window
 
     private string? GetSelectedArticleType()
     {
-        if (ArticleTypeComboBox.SelectedItem is not ComboBoxItem item ||
-            item.Tag is not string value ||
-            string.IsNullOrWhiteSpace(value))
+        var selectedTypes = new List<string>(4);
+        if (RegionalArticleTypeCheckBox.IsChecked == true)
         {
-            return null;
+            selectedTypes.Add("Р");
+        }
+        if (FederalArticleTypeCheckBox.IsChecked == true)
+        {
+            selectedTypes.Add("Ф");
+        }
+        if (FinancialArticleTypeCheckBox.IsChecked == true)
+        {
+            selectedTypes.Add("ФИН");
+        }
+        if (MilitaryArticleTypeCheckBox.IsChecked == true)
+        {
+            selectedTypes.Add("В");
         }
 
-        return value;
+        return ArticleTypeCatalog.Format(selectedTypes);
+    }
+
+    private void UpdateArticleTypeSummary()
+    {
+        var selectedNames = ArticleTypeCatalog.GetEditorDisplayNames(GetSelectedArticleType());
+        var selectedTypes = ArticleTypeCatalog.GetOrderedTypes(GetSelectedArticleType());
+        ArticleTypeSummaryText.Text = selectedTypes.Length == 0
+            ? "Не указан"
+            : string.Join(", ", selectedTypes);
+        ArticleTypeSummaryText.ToolTip = selectedNames.Length == 0
+            ? null
+            : string.Join(", ", selectedNames);
     }
 
     private ArticleNode? GetSelectedDocument()

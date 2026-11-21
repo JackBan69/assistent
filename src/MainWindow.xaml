@@ -416,31 +416,37 @@
               <Grid Grid.Row="2" Margin="28,0,8,3">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleMainColumn" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleTypeColumn" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleArrestStarsColumn" />
                   <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleFineColumn" />
                   <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleLicensesColumn" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Статья / кодекс / тип"
+                <TextBlock Text="Статья / кодекс"
                            Foreground="#8696A9"
                            FontSize="10"
                            Margin="3,0,8,0" />
                 <TextBlock Grid.Column="1"
-                           Text="Краткое название"
+                           Text="Тип"
                            Foreground="#8696A9"
                            FontSize="10"
                            Margin="3,0,8,0" />
                 <TextBlock Grid.Column="2"
-                           Text="Арест / звёзды"
+                           Text="Краткое название"
                            Foreground="#8696A9"
                            FontSize="10"
                            Margin="3,0,8,0" />
                 <TextBlock Grid.Column="3"
-                           Text="Штраф"
+                           Text="Арест / звёзды"
                            Foreground="#8696A9"
                            FontSize="10"
                            Margin="3,0,8,0" />
                 <TextBlock Grid.Column="4"
+                           Text="Штраф"
+                           Foreground="#8696A9"
+                           FontSize="10"
+                           Margin="3,0,8,0" />
+                <TextBlock Grid.Column="5"
                            Text="Лицензии"
                            Foreground="#8696A9"
                            FontSize="10"
@@ -481,45 +487,60 @@
                           VerticalAlignment="Center">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleMainColumn" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleTypeColumn" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleArrestStarsColumn" />
                         <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleFineColumn" />
                         <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleLicensesColumn" />
                       </Grid.ColumnDefinitions>
-                      <StackPanel Grid.Column="0"
-                                  Orientation="Horizontal"
-                                  Margin="3,0,8,0"
-                                  VerticalAlignment="Center">
-                        <Button Content="{Binding TreeCopyLabel}"
-                                Style="{StaticResource WorkspaceActionButtonStyle}"
-                                Background="#26374454"
-                                BorderBrush="#334D6074"
-                                FontSize="10"
-                                Padding="4,0"
-                                Margin="0,0,5,0"
-                                Height="20"
-                                MaxWidth="155"
-                                ToolTip="{Binding TreeCopyLabel}"
-                                AutomationProperties.Name="{Binding TreeCopyLabel}"
-                                Click="TreeArticleCopyButton_Click">
-                          <Button.ContentTemplate>
+                      <Button Grid.Column="0"
+                              Content="{Binding TreeCopyLabel}"
+                              Style="{StaticResource WorkspaceActionButtonStyle}"
+                              Background="#26374454"
+                              BorderBrush="#334D6074"
+                              FontSize="10"
+                              Padding="4,0"
+                              Margin="3,0,5,0"
+                              Height="20"
+                              MaxWidth="155"
+                              ToolTip="{Binding TreeCopyLabel}"
+                              AutomationProperties.Name="{Binding TreeCopyLabel}"
+                              Click="TreeArticleCopyButton_Click">
+                        <Button.ContentTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{Binding}"
+                                       Foreground="#F3F6FB"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="145" />
+                          </DataTemplate>
+                        </Button.ContentTemplate>
+                      </Button>
+                      <ItemsControl Grid.Column="1"
+                                    x:Name="ArticleTypeBadges"
+                                    ItemsSource="{Binding ArticleTypes}"
+                                    Margin="3,0,8,0"
+                                    VerticalAlignment="Center">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                              <TextBlock Text="{Binding}"
-                                         Foreground="#F3F6FB"
-                                         TextTrimming="CharacterEllipsis"
-                                         MaxWidth="145" />
+                              <Border Background="#26374454"
+                                      BorderBrush="#334D6074"
+                                      BorderThickness="1"
+                                      CornerRadius="5"
+                                      Padding="3,1"
+                                      Margin="0,0,3,0">
+                                <TextBlock Text="{Binding}"
+                                           Foreground="#B8C8D9"
+                                           FontSize="10" />
+                              </Border>
                             </DataTemplate>
-                          </Button.ContentTemplate>
-                        </Button>
-                        <Border x:Name="ArticleTypeBadge"
-                                Background="#26374454"
-                                BorderBrush="#334D6074"
-                                BorderThickness="1"
-                                CornerRadius="5"
-                                Padding="3,1"
-                                VerticalAlignment="Center">
-                          <Border.Style>
-                            <Style TargetType="Border">
+                          </ItemsControl.ItemTemplate>
+                          <ItemsControl.Style>
+                            <Style TargetType="ItemsControl">
                               <Style.Triggers>
                                 <DataTrigger Binding="{Binding ArticleType}" Value="{x:Null}">
                                   <Setter Property="Visibility" Value="Collapsed" />
@@ -532,13 +553,9 @@
                                 </DataTrigger>
                               </Style.Triggers>
                             </Style>
-                          </Border.Style>
-                          <TextBlock Text="{Binding ArticleType}"
-                                     Foreground="#B8C8D9"
-                                     FontSize="10" />
-                        </Border>
-                      </StackPanel>
-                      <TextBlock Grid.Column="1"
+                          </ItemsControl.Style>
+                      </ItemsControl>
+                      <TextBlock Grid.Column="2"
                                  Text="{Binding ArticleShortTitle}"
                                  Foreground="#D3DCE8"
                                  FontSize="10"
@@ -566,7 +583,7 @@
                           </ToolTip>
                         </TextBlock.ToolTip>
                       </TextBlock>
-                      <StackPanel Grid.Column="2"
+                      <StackPanel Grid.Column="3"
                                   Orientation="Horizontal"
                                   Margin="3,0,8,0"
                                   VerticalAlignment="Center">
@@ -626,7 +643,7 @@
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
                       </StackPanel>
-                      <TextBlock Grid.Column="3"
+                      <TextBlock Grid.Column="4"
                                  Text="{Binding TreeFineText}"
                                  Foreground="#D8C18F"
                                  FontSize="10"
@@ -646,7 +663,7 @@
                           </Style>
                         </TextBlock.Style>
                       </TextBlock>
-                      <ItemsControl Grid.Column="4"
+                      <ItemsControl Grid.Column="5"
                                     ItemsSource="{Binding TreeLicenseIcons}"
                                     Margin="3,0,0,0"
                                     VerticalAlignment="Center">
@@ -869,18 +886,30 @@
                                  TextTrimming="CharacterEllipsis"
                                  MaxWidth="180"
                                  VerticalAlignment="Center" />
-                      <Border x:Name="ViewArticleTypeBadge"
-                              Background="#26374454"
-                              BorderBrush="#39495C"
-                              BorderThickness="1"
-                              CornerRadius="6"
-                              Padding="6,3"
-                              Margin="7,0,0,0"
-                              Visibility="Collapsed">
-                        <TextBlock x:Name="ViewTypeText"
-                                   Foreground="#B8C8D9"
-                                   FontSize="10" />
-                      </Border>
+                      <ItemsControl x:Name="ViewArticleTypeBadges"
+                                    Margin="7,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Visibility="Collapsed">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border Background="#26374454"
+                                    BorderBrush="#39495C"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="6,3"
+                                    Margin="0,0,4,0">
+                              <TextBlock Text="{Binding}"
+                                         Foreground="#B8C8D9"
+                                         FontSize="10" />
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
                     </StackPanel>
                   </Border>
                 </StackPanel>
@@ -1226,19 +1255,93 @@
                                  Foreground="#B8C3D1"
                                  FontSize="10"
                                  Margin="0,0,0,3" />
-                      <ComboBox x:Name="ArticleTypeComboBox"
-                                Grid.Row="1"
-                                Grid.Column="2"
-                                Style="{StaticResource EditorComboBoxStyle}"
-                                IsEnabled="False"
-                                SelectionChanged="ArticleField_Changed">
-                        <ComboBoxItem Content="Не указан" Tag="" />
-                        <ComboBoxItem Content="Р" Tag="Р" />
-                        <ComboBoxItem Content="Ф" Tag="Ф" />
-                        <ComboBoxItem Content="Р/Ф" Tag="Р/Ф" />
-                        <ComboBoxItem Content="ФИН" Tag="ФИН" ToolTip="Финансовые" />
-                        <ComboBoxItem Content="В" Tag="В" ToolTip="Военные" />
-                      </ComboBox>
+                      <Grid Grid.Row="1" Grid.Column="2">
+                        <ToggleButton x:Name="ArticleTypeToggleButton"
+                                      IsEnabled="False"
+                                      IsChecked="False"
+                                      HorizontalContentAlignment="Stretch"
+                                      VerticalContentAlignment="Center">
+                          <ToggleButton.Content>
+                            <TextBlock x:Name="ArticleTypeSummaryText"
+                                       Text="Не указан"
+                                       Foreground="#E7EDF6"
+                                       FontSize="12"
+                                       TextTrimming="CharacterEllipsis" />
+                          </ToggleButton.Content>
+                          <ToggleButton.Template>
+                            <ControlTemplate TargetType="ToggleButton">
+                              <Border x:Name="TypeButtonBorder"
+                                      Background="#44141B26"
+                                      BorderBrush="#405064"
+                                      BorderThickness="1"
+                                      CornerRadius="6"
+                                      Padding="7,4">
+                                <DockPanel LastChildFill="True">
+                                  <TextBlock Text="▾"
+                                             DockPanel.Dock="Right"
+                                             Foreground="#B8C3D1"
+                                             Margin="8,0,0,0"
+                                             VerticalAlignment="Center" />
+                                  <ContentPresenter Content="{TemplateBinding Content}"
+                                                    VerticalAlignment="Center" />
+                                </DockPanel>
+                              </Border>
+                              <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                  <Setter TargetName="TypeButtonBorder" Property="BorderBrush" Value="#71839A" />
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                  <Setter TargetName="TypeButtonBorder" Property="BorderBrush" Value="#71839A" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                  <Setter TargetName="TypeButtonBorder" Property="Opacity" Value="0.58" />
+                                </Trigger>
+                              </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                          </ToggleButton.Template>
+                        </ToggleButton>
+                        <Popup x:Name="ArticleTypePopup"
+                               PlacementTarget="{Binding ElementName=ArticleTypeToggleButton}"
+                               Placement="Bottom"
+                               IsOpen="{Binding IsChecked, ElementName=ArticleTypeToggleButton, Mode=TwoWay}"
+                               StaysOpen="False"
+                               AllowsTransparency="True"
+                               PopupAnimation="Fade">
+                          <Border Background="#1E2734"
+                                  BorderBrush="#526176"
+                                  BorderThickness="1"
+                                  CornerRadius="6"
+                                  Padding="10"
+                                  MinWidth="170">
+                            <StackPanel>
+                              <CheckBox x:Name="RegionalArticleTypeCheckBox"
+                                        Content="Региональная"
+                                        Foreground="#E7EDF6"
+                                        Margin="0,2"
+                                        Checked="ArticleTypeCheckBox_Changed"
+                                        Unchecked="ArticleTypeCheckBox_Changed" />
+                              <CheckBox x:Name="FederalArticleTypeCheckBox"
+                                        Content="Федеральная"
+                                        Foreground="#E7EDF6"
+                                        Margin="0,2"
+                                        Checked="ArticleTypeCheckBox_Changed"
+                                        Unchecked="ArticleTypeCheckBox_Changed" />
+                              <CheckBox x:Name="FinancialArticleTypeCheckBox"
+                                        Content="Финансовая"
+                                        Foreground="#E7EDF6"
+                                        Margin="0,2"
+                                        Checked="ArticleTypeCheckBox_Changed"
+                                        Unchecked="ArticleTypeCheckBox_Changed" />
+                              <CheckBox x:Name="MilitaryArticleTypeCheckBox"
+                                        Content="Военная"
+                                        Foreground="#E7EDF6"
+                                        Margin="0,2"
+                                        Checked="ArticleTypeCheckBox_Changed"
+                                        Unchecked="ArticleTypeCheckBox_Changed" />
+                            </StackPanel>
+                          </Border>
+                        </Popup>
+                      </Grid>
                       <TextBlock x:Name="ArticleStarsLabel"
                                  Grid.Column="4"
                                  Text="Звёзды"

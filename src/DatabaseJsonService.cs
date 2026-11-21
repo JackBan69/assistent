@@ -83,7 +83,7 @@ internal sealed class DatabaseJsonService
                 var fine = reader.IsDBNull(10) ? null : reader.GetString(10);
                 var article = new ContentRepository.DatabaseExportArticleNested(
                     reader.GetString(2),
-                    reader.IsDBNull(4) ? null : reader.GetString(4),
+                    ArticleTypeCatalog.GetOrderedTypes(reader.IsDBNull(4) ? null : reader.GetString(4)).ToList(),
                     reader.IsDBNull(5) ? null : reader.GetInt32(5),
                     reader.GetInt32(6),
                     reader.GetString(7))
@@ -149,7 +149,7 @@ internal sealed class DatabaseJsonService
 
         var export = new ContentRepository.DatabaseExportPayloadNested(
             Format: "Assistent.DatabaseExport",
-            SchemaVersion: 14,
+            SchemaVersion: 15,
             ExportedAtUtc: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
             Documents: documents);
 
@@ -159,7 +159,7 @@ internal sealed class DatabaseJsonService
     public (int DocumentsCreated, int ArticlesCreated) ImportFromJson(string json)
     {
         var schemaVersion = ReadSchemaVersion(json);
-        if (schemaVersion is 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14)
+        if (schemaVersion is 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15)
         {
             return ImportNestedDocumentsFromJson(json, schemaVersion);
         }
@@ -298,7 +298,7 @@ internal sealed class DatabaseJsonService
                 var number = article.Number ?? string.Empty;
                 documentIdParameter.Value = newDocumentIds[article.DocumentId];
                 numberParameter.Value = number;
-                typeParameter.Value = (object?)article.Type ?? DBNull.Value;
+                typeParameter.Value = (object?)ArticleTypeCatalog.Format(article.Type ?? []) ?? DBNull.Value;
                 starsParameter.Value = (object?)article.Stars ?? DBNull.Value;
                 sortOrderParameter.Value = article.SortOrder;
                 bodyParameter.Value = article.Body ?? string.Empty;
@@ -520,7 +520,9 @@ internal sealed class DatabaseJsonService
             parentArticleIdParameter.Value = (object?)parentArticleId ?? DBNull.Value;
             numberParameter.Value = article.Number ?? string.Empty;
             articleShortTitleParameter.Value = article.ShortTitle ?? string.Empty;
-            var effectiveArticleType = parentArticleId is null ? article.Type : inheritedArticleType;
+            var effectiveArticleType = parentArticleId is null
+                ? ArticleTypeCatalog.Format(article.Type ?? [])
+                : ArticleTypeCatalog.Normalize(inheritedArticleType);
             typeParameter.Value = (object?)effectiveArticleType ?? DBNull.Value;
             starsParameter.Value = (object?)article.Stars ?? DBNull.Value;
             sortOrderParameter.Value = article.SortOrder;
@@ -543,7 +545,7 @@ internal sealed class DatabaseJsonService
             {
                 foreach (var child in article.Children)
                 {
-                    InsertArticle(child, documentId, insertedArticleId, article.Type);
+                    InsertArticle(child, documentId, insertedArticleId, effectiveArticleType);
                 }
             }
         }

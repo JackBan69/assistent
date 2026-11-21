@@ -22,7 +22,7 @@ public sealed partial class ContentRepository
         long Id,
         long DocumentId,
         string Number,
-        string? Type,
+        [property: JsonConverter(typeof(ArticleTypeListConverter))] List<string>? Type,
         int? Stars,
         int SortOrder,
         string Body,
@@ -57,7 +57,7 @@ public sealed partial class ContentRepository
 
     public sealed record DatabaseExportArticleNested(
         string Number,
-        string? Type,
+        [property: JsonConverter(typeof(ArticleTypeListConverter))] List<string>? Type,
         int? Stars,
         int SortOrder,
         string Body)

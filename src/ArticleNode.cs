@@ -87,7 +87,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
         _articleNumber = articleNumber;
         _parentArticleNumber = parentArticleNumber;
         _articleShortTitle = articleShortTitle;
-        _articleType = articleType;
+        _articleType = ArticleTypeCatalog.Normalize(articleType);
         _stars = stars;
         _arrest = arrest;
         _fine = fine;
@@ -314,8 +314,16 @@ public sealed class ArticleNode : INotifyPropertyChanged
     public string? ArticleType
     {
         get => _articleType;
-        set => SetField(ref _articleType, value);
+        set
+        {
+            if (SetField(ref _articleType, ArticleTypeCatalog.Normalize(value)))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ArticleTypes)));
+            }
+        }
     }
+
+    public IReadOnlyList<string> ArticleTypes => ArticleTypeCatalog.GetOrderedTypes(_articleType);
 
     public int? Stars
     {
