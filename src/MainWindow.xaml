@@ -317,22 +317,27 @@
                 <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
 
-              <Grid Grid.Row="0" Margin="15,7,7,5">
+              <Grid Grid.Row="0" Margin="7,7,7,5">
                 <Button x:Name="DocumentNameModeButton"
                         Style="{StaticResource WorkspaceToolbarButtonStyle}"
-                        Content="&#xE700;"
-                        FontFamily="Segoe MDL2 Assets"
-                        FontSize="12"
                         Width="32"
                         Height="32"
                         Padding="0"
+                        Margin="3,0,0,0"
                         HorizontalAlignment="Left"
                         ToolTip="Краткая форма. Нажмите, чтобы показать полные названия"
                         AutomationProperties.Name="Переключить форму названий документов"
-                        Click="DocumentNameModeButton_Click" />
+                        Click="DocumentNameModeButton_Click">
+                  <TextBlock Text="&#xE700;"
+                             FontFamily="Segoe MDL2 Assets"
+                             FontSize="12"
+                             Width="18"
+                             Margin="6,0,6,0"
+                             TextAlignment="Center" />
+                </Button>
               </Grid>
 
-              <Grid Grid.Row="1" Margin="11,0,5,5">
+              <Grid Grid.Row="1" Margin="7,0,7,5">
                 <ListBox x:Name="DocumentList"
                          Background="Transparent"
                          BorderThickness="0"
@@ -348,8 +353,10 @@
                                  AutomationProperties.Name="{Binding Name}"
                                  Foreground="#E7EDF6"
                                  FontSize="12"
+                                 Width="18"
                                  HorizontalAlignment="Stretch"
-                                 TextAlignment="Center"
+                                 TextAlignment="Left"
+                                 Margin="6,0,6,0"
                                  TextTrimming="CharacterEllipsis"
                                  TextWrapping="NoWrap" />
                     </DataTemplate>
@@ -364,9 +371,7 @@
                                  Margin="6,0,6,0"
                                  TextWrapping="Wrap" />
                     </DataTemplate>
-                  </ListBox.Resources>
-                  <ListBox.ItemContainerStyle>
-                    <Style TargetType="ListBoxItem">
+                    <Style x:Key="DocumentItemContainerBaseStyle" TargetType="ListBoxItem">
                       <Setter Property="Padding" Value="0" />
                       <Setter Property="MaxWidth"
                               Value="{Binding Path=Tag, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}" />
@@ -401,7 +406,17 @@
                         </Setter.Value>
                       </Setter>
                     </Style>
-                  </ListBox.ItemContainerStyle>
+                    <Style x:Key="CompactDocumentItemContainerStyle"
+                           TargetType="ListBoxItem"
+                           BasedOn="{StaticResource DocumentItemContainerBaseStyle}">
+                      <Setter Property="HorizontalAlignment" Value="Center" />
+                    </Style>
+                    <Style x:Key="FullDocumentItemContainerStyle"
+                           TargetType="ListBoxItem"
+                           BasedOn="{StaticResource DocumentItemContainerBaseStyle}">
+                      <Setter Property="HorizontalAlignment" Value="Stretch" />
+                    </Style>
+                  </ListBox.Resources>
                 </ListBox>
                 <TextBlock x:Name="EmptyDocumentsText"
                            Text="Документов пока нет&#x0a;Добавьте первый документ кнопкой ниже"
@@ -423,8 +438,8 @@
                       Width="32"
                       Height="32"
                       Padding="0"
-                      Margin="15,0,7,7"
-                      HorizontalAlignment="Left"
+                      Margin="7,0,7,7"
+                      HorizontalAlignment="Center"
                       ToolTip="Создать документ"
                       AutomationProperties.Name="Создать документ"
                       Visibility="Collapsed"
@@ -479,13 +494,6 @@
                             VerticalScrollBarVisibility="Disabled">
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center">
-                  <TextBlock x:Name="SelectedDocumentLabel"
-                             Foreground="#B8C3D1"
-                             FontSize="11"
-                             VerticalAlignment="Center"
-                             Margin="0,0,8,0"
-                             MaxWidth="180"
-                             TextTrimming="CharacterEllipsis" />
                   <StackPanel x:Name="EditActionsPanel"
                               Orientation="Horizontal"
                               Visibility="Collapsed">

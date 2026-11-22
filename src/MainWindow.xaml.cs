@@ -81,6 +81,7 @@ public partial class MainWindow : Window
 
         _documentsView = CollectionViewSource.GetDefaultView(_treeNodes);
         DocumentList.ItemTemplate = (DataTemplate)DocumentList.Resources["CompactDocumentTemplate"];
+        DocumentList.ItemContainerStyle = (Style)DocumentList.Resources["CompactDocumentItemContainerStyle"];
         DocumentList.ItemsSource = _documentsView;
         UpdateEmptyTreeState();
         UpdateModePanels();
@@ -1217,6 +1218,8 @@ public partial class MainWindow : Window
         {
             DocumentList.ItemTemplate = (DataTemplate)DocumentList.Resources["CompactDocumentTemplate"];
         }
+        DocumentList.ItemContainerStyle = (Style)DocumentList.Resources[
+            _showFullDocumentNames ? "FullDocumentItemContainerStyle" : "CompactDocumentItemContainerStyle"];
 
         DocumentList.Tag = _showFullDocumentNames
             ? FullDocumentSectionMaxWidth
@@ -1224,6 +1227,12 @@ public partial class MainWindow : Window
         DocumentColumnDefinition.MaxWidth = _showFullDocumentNames
             ? FullDocumentSectionMaxWidth
             : double.PositiveInfinity;
+        AddDocumentButton.HorizontalAlignment = _showFullDocumentNames
+            ? HorizontalAlignment.Left
+            : HorizontalAlignment.Center;
+        AddDocumentButton.Margin = _showFullDocumentNames
+            ? new Thickness(10, 0, 0, 7)
+            : new Thickness(7, 0, 7, 7);
 
         DocumentNameModeButton.ToolTip = _showFullDocumentNames
             ? "Полная форма. Нажмите, чтобы показать краткие названия"
@@ -1251,9 +1260,6 @@ public partial class MainWindow : Window
                 ArticleTree.ItemsSource = null;
                 ArticleTree.ItemsSource = document?.Children;
             }
-
-            SelectedDocumentLabel.Text = document?.DocumentLabel ?? string.Empty;
-            SelectedDocumentLabel.ToolTip = document?.Name;
         }
         finally
         {
@@ -1743,12 +1749,6 @@ public partial class MainWindow : Window
                 _selectedNode.UsesWaterTransportLicense = usesWaterTransportLicense;
                 _selectedNode.UsesAirTransportLicense = usesAirTransportLicense;
                 _selectedNode.UsesAttorneyLicense = usesAttorneyLicense;
-                if (ReferenceEquals(_selectedDocument, _selectedNode))
-                {
-                    SelectedDocumentLabel.Text = _selectedNode.DocumentLabel;
-                    SelectedDocumentLabel.ToolTip = _selectedNode.Name;
-                }
-
                 var documentLabel = string.IsNullOrWhiteSpace(shortTitle) ? title : shortTitle;
                 foreach (var article in _selectedNode.EnumerateArticles())
                 {
