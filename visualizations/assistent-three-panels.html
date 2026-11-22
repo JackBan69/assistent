@@ -1,0 +1,314 @@
+<div id="assistent-three-panel" aria-label="Макет главного экрана Assistent">
+  <style>
+    #assistent-three-panel {
+      color-scheme: light dark;
+      --ui-window: light-dark(#f4f6fa, #1b222d);
+      --ui-header: light-dark(#e9edf4, #222d3b);
+      --ui-pane: light-dark(#ffffff, #151b24);
+      --ui-row: light-dark(#f6f8fb, #1c2531);
+      --ui-line: light-dark(#d6dce6, #39495c);
+      --ui-text: light-dark(#202a38, #f3f6fb);
+      --ui-muted: light-dark(#65748a, #9ba9bc);
+      --ui-accent: light-dark(#315f9d, #8aa7d2);
+      --ui-selected: light-dark(#e5eefb, #2e4057);
+      --ui-badge: light-dark(#edf1f7, #26374454);
+      color: var(--ui-text);
+      width: 100%;
+      font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
+    }
+    #assistent-three-panel * { box-sizing: border-box; }
+    #assistent-three-panel .app-window {
+      min-height: 590px;
+      width: 100%;
+      overflow: hidden;
+      border: 1px solid var(--ui-line);
+      border-radius: 14px;
+      background: var(--ui-window);
+      box-shadow: 0 14px 36px #0003;
+    }
+    #assistent-three-panel .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 56px;
+      padding: 9px 16px;
+      background: var(--ui-header);
+      border-bottom: 1px solid var(--ui-line);
+    }
+    #assistent-three-panel .brand,
+    #assistent-three-panel .header-actions,
+    #assistent-three-panel .brand-mark,
+    #assistent-three-panel .pane-title,
+    #assistent-three-panel .pane-tools,
+    #assistent-three-panel .mode-switch,
+    #assistent-three-panel .record-heading,
+    #assistent-three-panel .badge-row,
+    #assistent-three-panel .row-actions { display: flex; align-items: center; }
+    #assistent-three-panel .brand { gap: 10px; font-size: 16px; font-weight: 600; }
+    #assistent-three-panel .brand-mark {
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border: 1px solid #ffffff66;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #7895ff, #48cfc0);
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    #assistent-three-panel .header-actions { gap: 8px; }
+    #assistent-three-panel .icon-button,
+    #assistent-three-panel .small-action,
+    #assistent-three-panel .copy-button {
+      border: 1px solid var(--ui-line);
+      color: var(--ui-text);
+      background: var(--ui-row);
+      font: inherit;
+    }
+    #assistent-three-panel .icon-button {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    #assistent-three-panel .workspace {
+      display: grid;
+      grid-template-columns: minmax(132px, .82fr) minmax(360px, 3fr) minmax(260px, 1.9fr);
+      gap: 10px;
+      min-height: 532px;
+      padding: 12px;
+    }
+    #assistent-three-panel .pane {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--ui-line);
+      border-radius: 10px;
+      background: var(--ui-pane);
+    }
+    #assistent-three-panel .pane-head {
+      min-height: 54px;
+      padding: 10px 10px 8px;
+      border-bottom: 1px solid var(--ui-line);
+    }
+    #assistent-three-panel .pane-title {
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 600;
+    }
+    #assistent-three-panel .pane-title h2 {
+      margin: 0;
+      font: inherit;
+      font-size: 14px;
+    }
+    #assistent-three-panel .pane-subtitle {
+      margin-top: 2px;
+      color: var(--ui-muted);
+      font-size: 12px;
+    }
+    #assistent-three-panel .small-action,
+    #assistent-three-panel .copy-button {
+      min-height: 28px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    #assistent-three-panel .doc-list { padding: 7px; }
+    #assistent-three-panel .doc-item {
+      display: block;
+      width: 100%;
+      margin: 0 0 4px;
+      padding: 8px 8px;
+      overflow: hidden;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      color: var(--ui-text);
+      background: transparent;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: inherit;
+      font-size: 13px;
+    }
+    #assistent-three-panel .doc-item.is-selected {
+      border-color: var(--ui-line);
+      background: var(--ui-selected);
+      font-weight: 600;
+    }
+    #assistent-three-panel .doc-full-name {
+      display: block;
+      margin: 1px 8px 8px;
+      color: var(--ui-muted);
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    #assistent-three-panel .article-pane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      min-height: 54px;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--ui-line);
+    }
+    #assistent-three-panel .article-pane-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
+    #assistent-three-panel .article-pane-head p { margin: 2px 0 0; color: var(--ui-muted); font-size: 12px; }
+    #assistent-three-panel .article-table { padding: 8px; }
+    #assistent-three-panel .article-columns,
+    #assistent-three-panel .article-row {
+      display: grid;
+      grid-template-columns: 65px minmax(110px, 1fr) 54px 65px 64px;
+      gap: 7px;
+      align-items: center;
+    }
+    #assistent-three-panel .article-columns {
+      padding: 0 8px 7px;
+      color: var(--ui-muted);
+      font-size: 11px;
+    }
+    #assistent-three-panel .article-row {
+      min-height: 40px;
+      padding: 5px 8px;
+      border-top: 1px solid var(--ui-line);
+      font-size: 12px;
+    }
+    #assistent-three-panel .article-row.is-selected {
+      margin: 2px 0;
+      border: 1px solid var(--ui-accent);
+      border-radius: 7px;
+      background: var(--ui-selected);
+    }
+    #assistent-three-panel .article-row.child { padding-left: 19px; }
+    #assistent-three-panel .article-no { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #assistent-three-panel .article-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #assistent-three-panel .badge-row { gap: 3px; }
+    #assistent-three-panel .badge {
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: var(--ui-badge);
+      color: var(--ui-muted);
+      font-size: 10px;
+      font-weight: 600;
+    }
+    #assistent-three-panel .sanction { white-space: nowrap; font-size: 11px; }
+    #assistent-three-panel .row-actions { justify-content: flex-end; margin: 8px 2px 0; }
+    #assistent-three-panel .copy-button { color: var(--ui-accent); }
+    #assistent-three-panel .record-pane { padding: 11px; }
+    #assistent-three-panel .record-top {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--ui-line);
+    }
+    #assistent-three-panel .record-mode-label { margin-bottom: 6px; color: var(--ui-muted); font-size: 11px; }
+    #assistent-three-panel .mode-switch {
+      gap: 3px;
+      width: fit-content;
+      padding: 3px;
+      border: 1px solid var(--ui-line);
+      border-radius: 8px;
+      background: var(--ui-row);
+    }
+    #assistent-three-panel .mode-switch span { padding: 4px 8px; border-radius: 5px; color: var(--ui-muted); font-size: 11px; }
+    #assistent-three-panel .mode-switch .active { background: var(--ui-selected); color: var(--ui-text); font-weight: 600; }
+    #assistent-three-panel .record-heading { justify-content: space-between; align-items: flex-start; gap: 8px; margin-top: 11px; }
+    #assistent-three-panel .record-number { color: var(--ui-accent); font-size: 12px; font-weight: 600; }
+    #assistent-three-panel .record-name { margin: 2px 0 0; font-size: 17px; line-height: 1.25; font-weight: 600; }
+    #assistent-three-panel .record-section { padding: 10px 0; border-bottom: 1px solid var(--ui-line); }
+    #assistent-three-panel .field-label { margin-bottom: 4px; color: var(--ui-muted); font-size: 11px; }
+    #assistent-three-panel .field-text { font-size: 13px; }
+    #assistent-three-panel .sanction-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #assistent-three-panel .record-foot { display: flex; justify-content: flex-end; padding-top: 10px; }
+    #assistent-three-panel .edit-button { min-height: 30px; padding: 5px 10px; border: 1px solid var(--ui-line); border-radius: 7px; background: var(--ui-row); color: var(--ui-text); font: inherit; font-size: 12px; }
+    @media (max-width: 800px) {
+      #assistent-three-panel .app-window { min-height: 0; }
+      #assistent-three-panel .workspace { grid-template-columns: 1fr; min-height: 0; }
+      #assistent-three-panel .pane { min-height: 190px; }
+      #assistent-three-panel .doc-list { display: flex; flex-wrap: wrap; gap: 4px; }
+      #assistent-three-panel .doc-item { width: auto; margin: 0; }
+      #assistent-three-panel .doc-full-name { flex-basis: 100%; }
+    }
+    @media (max-width: 480px) {
+      #assistent-three-panel .article-columns,
+      #assistent-three-panel .article-row { grid-template-columns: 52px minmax(90px, 1fr) 48px; }
+      #assistent-three-panel .article-columns span:nth-child(4),
+      #assistent-three-panel .article-columns span:nth-child(5),
+      #assistent-three-panel .article-row .sanction { display: none; }
+    }
+  </style>
+
+  <section class="app-window" aria-label="Assistent: главный экран">
+    <header class="app-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">A</span><span>Assistent</span></div>
+      <div class="header-actions" aria-label="Управление окном">
+        <button class="icon-button" type="button" aria-label="Настройки">⚙</button>
+        <button class="icon-button" type="button" aria-label="Закрыть">×</button>
+      </div>
+    </header>
+
+    <main class="workspace" aria-label="Три независимые области">
+      <section class="pane" aria-label="Названия документов">
+        <div class="pane-head">
+          <div class="pane-title"><h2>Документы</h2><button class="small-action" type="button" aria-label="Добавить документ">＋</button></div>
+          <div class="pane-subtitle">Краткие названия</div>
+        </div>
+        <div class="doc-list" role="list" aria-label="Документы">
+          <button class="doc-item is-selected" type="button" aria-pressed="true" data-tooltip="Уголовный кодекс Российской Федерации">УК РФ</button>
+          <button class="doc-item" type="button" aria-pressed="false" data-tooltip="Кодекс об административных правонарушениях">КоАП</button>
+          <button class="doc-item" type="button" aria-pressed="false" data-tooltip="Правила дорожного движения">ПДД</button>
+          <button class="doc-item" type="button" aria-pressed="false" data-tooltip="Дисциплинарный устав">Устав</button>
+        </div>
+        <span class="doc-full-name">Полное название — при наведении</span>
+      </section>
+
+      <section class="pane" aria-label="Статьи, подстатьи и краткая информация">
+        <div class="article-pane-head">
+          <div><h2>Статьи и подстатьи</h2><p>Пример данных • УК РФ</p></div>
+          <button class="small-action" type="button">＋ Статья</button>
+        </div>
+        <div class="article-table" role="table" aria-label="Статьи документа УК РФ">
+          <div class="article-columns" role="row">
+            <span role="columnheader">Номер</span><span role="columnheader">Краткая информация</span><span role="columnheader">Тип</span><span role="columnheader">Арест</span><span role="columnheader">Штраф</span>
+          </div>
+          <div class="article-row" role="row">
+            <span class="article-no" role="cell">4</span><span class="article-title" role="cell">Нарушение порядка</span><span class="badge-row" role="cell"><span class="badge">Р</span></span><span class="sanction" role="cell">до 2 ч</span><span class="sanction" role="cell">5 тыс.</span>
+          </div>
+          <div class="article-row child is-selected" role="row" aria-current="true">
+            <span class="article-no" role="cell">↳ 4.1</span><span class="article-title" role="cell">Повторное нарушение</span><span class="badge-row" role="cell"><span class="badge">Р</span><span class="badge">ФИН</span></span><span class="sanction" role="cell">до 5 ч</span><span class="sanction" role="cell">10 тыс.</span>
+          </div>
+          <div class="article-row child" role="row">
+            <span class="article-no" role="cell">↳ 4.2</span><span class="article-title" role="cell">Групповое нарушение</span><span class="badge-row" role="cell"><span class="badge">Ф</span></span><span class="sanction" role="cell">до 8 ч</span><span class="sanction" role="cell">15 тыс.</span>
+          </div>
+          <div class="article-row" role="row">
+            <span class="article-no" role="cell">7</span><span class="article-title" role="cell">Невыполнение требований</span><span class="badge-row" role="cell"><span class="badge">В</span></span><span class="sanction" role="cell">до 1 ч</span><span class="sanction" role="cell">3 тыс.</span>
+          </div>
+          <div class="row-actions"><button class="copy-button" type="button">Копировать выбранное</button></div>
+        </div>
+      </section>
+
+      <section class="pane record-pane" aria-label="Просмотр или редактирование выбранной записи">
+        <div class="record-top">
+          <div class="record-mode-label">Режим третьей области</div>
+          <div class="mode-switch" role="group" aria-label="Просмотр или редактирование">
+            <span class="active" aria-current="true">Просмотр</span><span>Редактирование</span>
+          </div>
+          <div class="record-heading">
+            <div><div class="record-number">Статья 4.1</div><h2 class="record-name">Повторное нарушение</h2></div>
+            <div class="badge-row" aria-label="Типы статьи"><span class="badge">Р</span><span class="badge">ФИН</span></div>
+          </div>
+        </div>
+        <div class="record-section">
+          <div class="field-label">Содержимое</div>
+          <div class="field-text">Повторное нарушение установленного порядка. Полный текст выбранной записи отображается в этой области.</div>
+        </div>
+        <div class="record-section sanction-pair">
+          <div><div class="field-label">Арест</div><div class="field-text">до 5 часов</div></div>
+          <div><div class="field-label">Штраф</div><div class="field-text">10 000 ₽</div></div>
+        </div>
+        <div class="record-section">
+          <div class="field-label">Изъятие лицензий</div>
+          <div class="field-text">Не предусмотрено</div>
+        </div>
+        <div class="record-foot"><button class="edit-button" type="button">Редактировать запись</button></div>
+      </section>
+    </main>
+  </section>
+</div>

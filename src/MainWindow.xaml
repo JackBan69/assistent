@@ -300,8 +300,9 @@
 
         <Grid Grid.Row="2" Margin="0,6,0,0">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1.9*" />
-            <ColumnDefinition Width="1*" />
+            <ColumnDefinition x:Name="DocumentColumnDefinition" Width="Auto" />
+            <ColumnDefinition Width="2.7*" />
+            <ColumnDefinition Width="1.8*" />
           </Grid.ColumnDefinitions>
 
           <Border Grid.Column="0"
@@ -309,6 +310,134 @@
                   BorderBrush="#39495C"
                   BorderThickness="1"
                   CornerRadius="10">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+
+              <Grid Grid.Row="0" Margin="15,7,7,5">
+                <Button x:Name="DocumentNameModeButton"
+                        Style="{StaticResource WorkspaceToolbarButtonStyle}"
+                        Content="&#xE700;"
+                        FontFamily="Segoe MDL2 Assets"
+                        FontSize="12"
+                        Width="32"
+                        Height="32"
+                        Padding="0"
+                        HorizontalAlignment="Left"
+                        ToolTip="Краткая форма. Нажмите, чтобы показать полные названия"
+                        AutomationProperties.Name="Переключить форму названий документов"
+                        Click="DocumentNameModeButton_Click" />
+              </Grid>
+
+              <Grid Grid.Row="1" Margin="11,0,5,5">
+                <ListBox x:Name="DocumentList"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="2"
+                         Foreground="#E7EDF6"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                         SelectionChanged="DocumentList_SelectionChanged">
+                  <ListBox.Resources>
+                    <DataTemplate x:Key="CompactDocumentTemplate">
+                      <TextBlock Text="{Binding DocumentLabel}"
+                                 ToolTip="{Binding Name}"
+                                 AutomationProperties.Name="{Binding Name}"
+                                 Foreground="#E7EDF6"
+                                 FontSize="12"
+                                 HorizontalAlignment="Stretch"
+                                 TextAlignment="Center"
+                                 TextTrimming="CharacterEllipsis"
+                                 TextWrapping="NoWrap" />
+                    </DataTemplate>
+                    <DataTemplate x:Key="FullDocumentTemplate">
+                      <TextBlock Text="{Binding Name}"
+                                 ToolTip="{Binding Name}"
+                                 AutomationProperties.Name="{Binding Name}"
+                                 Foreground="#E7EDF6"
+                                 FontSize="12"
+                                 HorizontalAlignment="Stretch"
+                                 TextAlignment="Left"
+                                 Margin="6,0,6,0"
+                                 TextWrapping="Wrap" />
+                    </DataTemplate>
+                  </ListBox.Resources>
+                  <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                      <Setter Property="Padding" Value="0" />
+                      <Setter Property="MaxWidth"
+                              Value="{Binding Path=Tag, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}" />
+                      <Setter Property="Margin" Value="1,2" />
+                      <Setter Property="Background" Value="Transparent" />
+                      <Setter Property="Foreground" Value="#E7EDF6" />
+                      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                      <Setter Property="Template">
+                        <Setter.Value>
+                          <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="DocumentItemBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="0,6">
+                              <ContentPresenter VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="DocumentItemBorder" Property="Background" Value="#1FFFFFFF" />
+                              </Trigger>
+                              <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="DocumentItemBorder" Property="Background" Value="#34538BBD" />
+                                <Setter TargetName="DocumentItemBorder" Property="BorderBrush" Value="#6A8DB8" />
+                              </Trigger>
+                              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="DocumentItemBorder" Property="BorderBrush" Value="#8AA7D2" />
+                              </Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </Setter.Value>
+                      </Setter>
+                    </Style>
+                  </ListBox.ItemContainerStyle>
+                </ListBox>
+                <TextBlock x:Name="EmptyDocumentsText"
+                           Text="Документов пока нет&#x0a;Добавьте первый документ кнопкой ниже"
+                           Foreground="#8696A9"
+                           FontSize="11"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Margin="8"
+                           IsHitTestVisible="False"
+                           Visibility="Collapsed" />
+              </Grid>
+
+              <Button x:Name="AddDocumentButton"
+                      Grid.Row="2"
+                      Style="{StaticResource WorkspaceToolbarButtonStyle}"
+                      Content="＋"
+                      Width="32"
+                      Height="32"
+                      Padding="0"
+                      Margin="15,0,7,7"
+                      HorizontalAlignment="Left"
+                      ToolTip="Создать документ"
+                      AutomationProperties.Name="Создать документ"
+                      Visibility="Collapsed"
+                      Click="AddDocumentButton_Click" />
+            </Grid>
+          </Border>
+
+          <Border Grid.Column="1"
+                  Background="#7F151B24"
+                  BorderBrush="#39495C"
+                  BorderThickness="1"
+                  CornerRadius="10"
+                  Margin="7,0,0,0">
             <Grid Grid.IsSharedSizeScope="True">
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -322,10 +451,10 @@
                          Style="{StaticResource EditorTextBoxStyle}"
                          Height="30"
                          Padding="7,4"
-                         ToolTip="Все слова внутри запроса обязательны; несколько запросов разделяйте запятыми"
-                         AutomationProperties.Name="Быстрый фильтр дерева"
+                         ToolTip="Фильтр по документам и статьям. Все слова в запросе обязательны; несколько запросов разделяйте запятыми"
+                         AutomationProperties.Name="Быстрый фильтр документов и статей"
                          TextChanged="TreeFilterTextBox_TextChanged" />
-                <TextBlock Text="Слова или запросы через запятую"
+                <TextBlock Text="Фильтр документов и статей"
                            Margin="8,0,0,0"
                            Foreground="#8291A5"
                            FontSize="11"
@@ -350,14 +479,16 @@
                             VerticalScrollBarVisibility="Disabled">
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center">
+                  <TextBlock x:Name="SelectedDocumentLabel"
+                             Foreground="#B8C3D1"
+                             FontSize="11"
+                             VerticalAlignment="Center"
+                             Margin="0,0,8,0"
+                             MaxWidth="180"
+                             TextTrimming="CharacterEllipsis" />
                   <StackPanel x:Name="EditActionsPanel"
                               Orientation="Horizontal"
                               Visibility="Collapsed">
-                    <Button x:Name="AddDocumentButton"
-                            Style="{StaticResource WorkspaceToolbarButtonStyle}"
-                            Content="＋  Документ"
-                            ToolTip="Создать документ"
-                            Click="AddDocumentButton_Click" />
                     <Button x:Name="AddArticleButton"
                             Style="{StaticResource WorkspaceToolbarButtonStyle}"
                             Content="＋  Статья"
@@ -384,32 +515,6 @@
                             Click="MoveNodeDownButton_Click" />
                   </StackPanel>
 
-                  <ItemsControl x:Name="BookmarkButtonsPanel"
-                                Margin="0"
-                                Visibility="Collapsed">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <Button Content="{Binding BookmarkLabel}"
-                                Style="{StaticResource WorkspaceToolbarButtonStyle}"
-                                ToolTip="{Binding Name}"
-                                Click="BookmarkDocumentButton_Click">
-                          <Button.ContentTemplate>
-                            <DataTemplate>
-                              <TextBlock Text="{Binding}"
-                                         Foreground="#F3F6FB"
-                                         TextTrimming="CharacterEllipsis"
-                                         MaxWidth="160" />
-                            </DataTemplate>
-                          </Button.ContentTemplate>
-                        </Button>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
                 </StackPanel>
               </ScrollViewer>
 
@@ -422,7 +527,7 @@
                   <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleFineColumn" />
                   <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleLicensesColumn" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Статья / кодекс"
+                <TextBlock Text="Номер статьи"
                            Foreground="#8696A9"
                            FontSize="10"
                            Margin="3,0,8,0" />
@@ -811,7 +916,7 @@
               </TreeView>
               <TextBlock x:Name="EmptyTreeText"
                          Grid.Row="3"
-                         Text="Документов пока нет&#x0a;Добавьте первый документ кнопкой выше"
+                         Text="Выберите документ слева, чтобы увидеть его статьи"
                          Foreground="#8696A9"
                          FontSize="11"
                          TextAlignment="Center"
@@ -823,12 +928,12 @@
             </Grid>
           </Border>
 
-          <Border Grid.Column="1"
+          <Border Grid.Column="2"
                   Background="#7F151B24"
                   BorderBrush="#39495C"
                   BorderThickness="1"
                   CornerRadius="10"
-                  Margin="9,0,0,0">
+                  Margin="7,0,0,0">
             <Grid>
               <Grid x:Name="ViewPanel" Margin="13">
                 <Grid.Resources>
@@ -919,7 +1024,7 @@
                               HorizontalScrollBarVisibility="Disabled">
                   <StackPanel>
                     <TextBlock x:Name="ViewEmptyHint"
-                               Text="Выберите документ или статью слева, чтобы просмотреть содержимое."
+                               Text="Выберите документ слева или статью в средней области, чтобы просмотреть содержимое."
                                Foreground="#8795A9"
                                FontSize="12"
                                TextWrapping="Wrap"
@@ -1109,7 +1214,6 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                   </Grid.RowDefinitions>
                   <TextBlock Grid.Row="0"
                              Text="Название документа"
@@ -1142,18 +1246,8 @@
                            IsEnabled="False"
                            ToolTip="Полная веб-ссылка, например https://example.com/document"
                            TextChanged="EditorTextBox_TextChanged" />
-                  <CheckBox x:Name="BookmarkCheckBox"
-                            Grid.Row="6"
-                            Content="Закладка"
-                            Foreground="#E7EDF6"
-                            FontSize="11"
-                            Margin="0,10,0,0"
-                            IsEnabled="False"
-                            ToolTip="Показывать кнопку перехода к документу под строкой поиска"
-                            Checked="BookmarkCheckBox_Changed"
-                            Unchecked="BookmarkCheckBox_Changed" />
                   <CheckBox x:Name="UsesArticleTypeCheckBox"
-                            Grid.Row="7"
+                            Grid.Row="6"
                             Content="Использовать тип статьи"
                             Foreground="#E7EDF6"
                             FontSize="11"
@@ -1163,7 +1257,7 @@
                             Checked="UsesArticleTypeCheckBox_Changed"
                             Unchecked="UsesArticleTypeCheckBox_Changed" />
                   <CheckBox x:Name="UsesPenaltiesCheckBox"
-                            Grid.Row="8"
+                            Grid.Row="7"
                             Content="Использовать наказания"
                             Foreground="#E7EDF6"
                             FontSize="11"
@@ -1173,7 +1267,7 @@
                             Checked="UsesPenaltiesCheckBox_Changed"
                             Unchecked="UsesPenaltiesCheckBox_Changed" />
                   <CheckBox x:Name="UsesRatingCheckBox"
-                            Grid.Row="9"
+                            Grid.Row="8"
                             Content="Показывать звёзды"
                             Foreground="#E7EDF6"
                             FontSize="11"
@@ -1183,7 +1277,7 @@
                             Checked="UsesRatingCheckBox_Changed"
                             Unchecked="UsesRatingCheckBox_Changed" />
                   <StackPanel x:Name="DocumentLicenseOptionsPanel"
-                              Grid.Row="10"
+                              Grid.Row="9"
                               Margin="0,9,0,0">
                     <TextBlock Text="Показывать виды изъятий лицензий"
                                Foreground="#B8C3D1"

@@ -133,7 +133,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
         {
             if (SetField(ref _name, value))
             {
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BookmarkLabel)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DocumentLabel)));
             }
         }
     }
@@ -145,12 +145,12 @@ public sealed class ArticleNode : INotifyPropertyChanged
         {
             if (SetField(ref _shortName, value))
             {
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BookmarkLabel)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DocumentLabel)));
             }
         }
     }
 
-    public string BookmarkLabel => string.IsNullOrWhiteSpace(ShortName) ? Name : ShortName;
+    public string DocumentLabel => string.IsNullOrWhiteSpace(ShortName) ? Name : ShortName;
 
     public bool IsBookmarked
     {
