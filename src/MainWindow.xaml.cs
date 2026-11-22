@@ -21,6 +21,10 @@ public partial class MainWindow : Window
     {
         Interval = TimeSpan.FromMilliseconds(500)
     };
+    private readonly System.Windows.Threading.DispatcherTimer _treeFilterTimer = new()
+    {
+        Interval = TimeSpan.FromMilliseconds(200)
+    };
     private readonly ObservableCollection<ArticleNode> _treeNodes = [];
     private readonly ObservableCollection<QuickCopyButton> _quickCopyButtons = [];
     private ICollectionView? _documentsView;
@@ -89,6 +93,7 @@ public partial class MainWindow : Window
         LocationChanged += Window_LocationChanged;
         SizeChanged += Window_SizeChanged;
         _windowGeometrySaveTimer.Tick += WindowGeometrySaveTimer_Tick;
+        _treeFilterTimer.Tick += TreeFilterTimer_Tick;
     }
 
     private void Window_SourceInitialized(object? sender, EventArgs e)
@@ -114,6 +119,7 @@ public partial class MainWindow : Window
 
         SaveAppSettings();
         _windowGeometrySaveTimer.Stop();
+        _treeFilterTimer.Stop();
     }
 
     private void GlobalHotkeyManager_HotkeyPressed(GlobalHotkeyAction action)
@@ -1156,6 +1162,13 @@ public partial class MainWindow : Window
 
     private void TreeFilterTextBox_TextChanged(object sender, TextChangedEventArgs e)
     {
+        _treeFilterTimer.Stop();
+        _treeFilterTimer.Start();
+    }
+
+    private void TreeFilterTimer_Tick(object? sender, EventArgs e)
+    {
+        _treeFilterTimer.Stop();
         ApplyTreeFilter();
     }
 
@@ -1216,6 +1229,7 @@ public partial class MainWindow : Window
 
     private void ApplyTreeFilter()
     {
+        _treeFilterTimer.Stop();
         if (_documentsView is null)
         {
             return;
@@ -1229,6 +1243,33 @@ public partial class MainWindow : Window
             .Where(group => group.Length > 0)
             .ToArray();
         var hasFilter = filterGroups.Length > 0;
+        var matchCache = new Dictionary<ArticleNode, bool>();
+        var subtreeMatchCache = new Dictionary<ArticleNode, bool>();
+
+        bool MatchesCached(ArticleNode node)
+        {
+            if (matchCache.TryGetValue(node, out var matches))
+            {
+                return matches;
+            }
+
+            matches = MatchesTreeFilter(node, filterGroups);
+            matchCache.Add(node, matches);
+            return matches;
+        }
+
+        bool HasMatchingCached(ArticleNode article)
+        {
+            if (subtreeMatchCache.TryGetValue(article, out var hasMatch))
+            {
+                return hasMatch;
+            }
+
+            hasMatch = MatchesCached(article) || article.Children.Any(HasMatchingCached);
+            subtreeMatchCache.Add(article, hasMatch);
+            return hasMatch;
+        }
+
         var wasRestoringSelection = _isRestoringSelection;
         _isRestoringSelection = true;
 
@@ -1236,10 +1277,10 @@ public partial class MainWindow : Window
         {
             foreach (var document in _treeNodes)
             {
-                var documentMatches = hasFilter && MatchesTreeFilter(document, filterGroups);
-                ApplyArticleFilter(document, filterGroups, documentMatches);
+                var documentMatches = hasFilter && MatchesCached(document);
+                ApplyArticleFilter(document, filterGroups, documentMatches, MatchesCached, HasMatchingCached);
 
-                if (hasFilter && !documentMatches && document.Children.Any(article => HasMatchingArticle(article, filterGroups)))
+                if (hasFilter && !documentMatches && document.Children.Any(HasMatchingCached))
                 {
                     document.IsExpanded = true;
                 }
@@ -1248,9 +1289,7 @@ public partial class MainWindow : Window
             _documentsView.Filter = !hasFilter
                 ? null
                 : item => item is ArticleNode document &&
-                          (MatchesTreeFilter(document, filterGroups) ||
-                           document.Children.Any(article => HasMatchingArticle(article, filterGroups)));
-            _documentsView.Refresh();
+                          (MatchesCached(document) || document.Children.Any(HasMatchingCached));
         }
         finally
         {
@@ -1258,43 +1297,41 @@ public partial class MainWindow : Window
         }
 
         UpdateEmptyTreeState();
-        if (_selectedNode is not null && IsTreeNodeVisible(_selectedNode, filterGroups))
+        if (_selectedNode is not null &&
+            IsTreeNodeVisible(_selectedNode, filterGroups, MatchesCached, HasMatchingCached))
         {
-            SelectTreeItem(_selectedNode);
+            if (!ReferenceEquals(ArticleTree.SelectedItem, _selectedNode))
+            {
+                SelectTreeItemIfRealized(_selectedNode);
+            }
         }
     }
 
     private static void ApplyArticleFilter(
         ArticleNode parent,
         IReadOnlyList<string[]> filterGroups,
-        bool includeAll)
+        bool includeAll,
+        Func<ArticleNode, bool> matches,
+        Func<ArticleNode, bool> hasMatching)
     {
         var articlesView = CollectionViewSource.GetDefaultView(parent.Children);
         articlesView.Filter = filterGroups.Count == 0
             ? null
             : item => item is ArticleNode article &&
-                      (includeAll || MatchesTreeFilter(article, filterGroups) ||
-                       article.Children.Any(child => HasMatchingArticle(child, filterGroups)));
-        articlesView.Refresh();
+                      (includeAll || matches(article) || article.Children.Any(hasMatching));
 
         foreach (var article in parent.Children)
         {
-            var articleMatches = filterGroups.Count > 0 && MatchesTreeFilter(article, filterGroups);
+            var articleMatches = filterGroups.Count > 0 && matches(article);
             var hasMatchingDescendant = filterGroups.Count > 0 &&
-                article.Children.Any(child => HasMatchingArticle(child, filterGroups));
+                article.Children.Any(hasMatching);
             if (!includeAll && hasMatchingDescendant)
             {
                 article.IsExpanded = true;
             }
 
-            ApplyArticleFilter(article, filterGroups, includeAll || articleMatches);
+            ApplyArticleFilter(article, filterGroups, includeAll || articleMatches, matches, hasMatching);
         }
-    }
-
-    private static bool HasMatchingArticle(ArticleNode article, IReadOnlyList<string[]> filterGroups)
-    {
-        return MatchesTreeFilter(article, filterGroups) ||
-               article.Children.Any(child => HasMatchingArticle(child, filterGroups));
     }
 
     private static bool MatchesTreeFilter(ArticleNode node, IReadOnlyList<string[]> filterGroups)
@@ -1316,7 +1353,11 @@ public partial class MainWindow : Window
                value.Contains(filter, StringComparison.CurrentCultureIgnoreCase);
     }
 
-    private bool IsTreeNodeVisible(ArticleNode node, IReadOnlyList<string[]> filterGroups)
+    private bool IsTreeNodeVisible(
+        ArticleNode node,
+        IReadOnlyList<string[]> filterGroups,
+        Func<ArticleNode, bool> matches,
+        Func<ArticleNode, bool> hasMatching)
     {
         if (filterGroups.Count == 0)
         {
@@ -1326,8 +1367,7 @@ public partial class MainWindow : Window
         if (node.DocumentId is long documentId)
         {
             var document = _treeNodes.FirstOrDefault(item => item.Id == documentId);
-            if (document is null || MatchesTreeFilter(document, filterGroups) ||
-                HasMatchingArticle(node, filterGroups))
+            if (document is null || matches(document) || hasMatching(node))
             {
                 return document is not null;
             }
@@ -1335,7 +1375,7 @@ public partial class MainWindow : Window
             var parentArticle = FindArticleNode(node.ParentArticleId);
             while (parentArticle is not null)
             {
-                if (MatchesTreeFilter(parentArticle, filterGroups))
+                if (matches(parentArticle))
                 {
                     return true;
                 }
@@ -1346,8 +1386,7 @@ public partial class MainWindow : Window
             return false;
         }
 
-        return MatchesTreeFilter(node, filterGroups) ||
-               node.Children.Any(article => HasMatchingArticle(article, filterGroups));
+        return matches(node) || node.Children.Any(hasMatching);
     }
 
     private void EditorTextBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -1891,6 +1930,54 @@ public partial class MainWindow : Window
             container.IsSelected = true;
             _isRestoringSelection = false;
         }
+    }
+
+    private void SelectTreeItemIfRealized(ArticleNode node)
+    {
+        var container = FindRealizedTreeItemContainer(ArticleTree, node);
+        if (container is null)
+        {
+            return;
+        }
+
+        var wasRestoringSelection = _isRestoringSelection;
+        _isRestoringSelection = true;
+        try
+        {
+            container.IsSelected = true;
+        }
+        finally
+        {
+            _isRestoringSelection = wasRestoringSelection;
+        }
+    }
+
+    private static TreeViewItem? FindRealizedTreeItemContainer(ItemsControl itemsControl, ArticleNode node)
+    {
+        foreach (var item in itemsControl.Items)
+        {
+            if (item is not ArticleNode itemNode)
+            {
+                continue;
+            }
+
+            var container = itemsControl.ItemContainerGenerator.ContainerFromItem(item) as TreeViewItem;
+            if (ReferenceEquals(itemNode, node))
+            {
+                return container;
+            }
+
+            if (container?.IsExpanded == true)
+            {
+                var descendantContainer = FindRealizedTreeItemContainer(container, node);
+                if (descendantContainer is not null)
+                {
+                    return descendantContainer;
+                }
+            }
+        }
+
+        return null;
     }
 
     private void SelectTreeItemFromUserAction(ArticleNode node)
