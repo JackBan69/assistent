@@ -15,7 +15,8 @@
         Background="Transparent"
         Opacity="0.94"
         Topmost="True"
-        ShowInTaskbar="True">
+        ShowInTaskbar="True"
+        StateChanged="Window_StateChanged">
   <Window.Resources>
     <local:TreeContentWidthConverter x:Key="TreeContentWidthConverter" />
     <Style x:Key="WorkspaceToolbarButtonStyle"
@@ -25,7 +26,8 @@
       <Setter Property="Padding" Value="7,4" />
     </Style>
   </Window.Resources>
-  <Border Background="#E61B222D"
+  <Border x:Name="WindowFrameBorder"
+          Background="#E61B222D"
           BorderBrush="#667E91A8"
           BorderThickness="1"
           CornerRadius="12">
@@ -35,7 +37,8 @@
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <Border Grid.Row="0"
+      <Border x:Name="WindowHeaderBorder"
+              Grid.Row="0"
               BorderBrush="#20FFFFFF"
               BorderThickness="0,0,0,1"
               CornerRadius="11,11,0,0"
@@ -49,6 +52,7 @@
         <Grid Margin="15,0,10,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
@@ -168,7 +172,21 @@
                   ToolTip="Настройки"
                   AutomationProperties.Name="Настройки"
                   Click="SettingsToggleButton_Click" />
-          <Button Grid.Column="3"
+          <Button x:Name="WindowSizeToggleButton"
+                  Grid.Column="3"
+                  Style="{StaticResource HeaderButtonStyle}"
+                  Content="&#xE922;"
+                  FontFamily="Segoe MDL2 Assets"
+                  FontSize="10"
+                  Width="30"
+                  Height="30"
+                  Padding="0"
+                  Margin="0,0,7,0"
+                  VerticalAlignment="Center"
+                  ToolTip="Развернуть окно"
+                  AutomationProperties.Name="Развернуть окно"
+                  Click="WindowSizeToggleButton_Click" />
+          <Button Grid.Column="4"
                   Style="{StaticResource HeaderButtonStyle}"
                   Content="&#xE8BB;"
                   FontFamily="Segoe MDL2 Assets"

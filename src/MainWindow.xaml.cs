@@ -911,6 +911,29 @@ public partial class MainWindow : Window
         Close();
     }
 
+    private void WindowSizeToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
+    }
+
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        var isMaximized = WindowState == WindowState.Maximized;
+        var icon = isMaximized ? "\uE923" : "\uE922";
+        var description = isMaximized ? "Восстановить размер окна" : "Развернуть окно";
+
+        WindowSizeToggleButton.Content = icon;
+        WindowSizeToggleButton.ToolTip = description;
+        System.Windows.Automation.AutomationProperties.SetName(WindowSizeToggleButton, description);
+        WindowFrameBorder.BorderThickness = isMaximized ? new Thickness(0) : new Thickness(1);
+        WindowFrameBorder.CornerRadius = new CornerRadius(isMaximized ? 0 : 12);
+        WindowHeaderBorder.CornerRadius = isMaximized
+            ? new CornerRadius(0)
+            : new CornerRadius(11, 11, 0, 0);
+    }
+
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key == System.Windows.Input.Key.Escape && SettingsPanel.Visibility == Visibility.Visible)
