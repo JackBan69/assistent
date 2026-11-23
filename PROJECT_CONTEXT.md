@@ -20,7 +20,7 @@
 - `src/DatabaseSchemaManager.cs` — создание таблиц и индексов, совместимость с прежними схемами и миграция данных.
 - `src/DatabaseJsonService.cs` — транзакционный импорт и экспорт документов и статей в JSON.
 - `src/ContentRepository.JsonContracts.cs` — DTO JSON-экспорта и импорта.
-- `src/GlobalHotkeyManager.cs` — регистрация глобальных сочетаний клавиш и Win32-взаимодействие для сквозных кликов.
+- `src/GlobalHotkeyManager.cs` — регистрация глобальных сочетаний клавиш.
 - `src/ArticleNode.cs` — модель документа/статьи для списка документов и дерева статей; включает вычисляемые строки звёзд и поиска.
 - `src/QuickCopyArticleOption.cs` — статья в списке настройки конкретной кнопки.
 - `src/QuickCopyButton.cs` — кнопка копирования с выбранным набором статей.
@@ -42,15 +42,12 @@
 ## Окно и управление
 
 - Окно без стандартной рамки, полупрозрачное, может быть поверх других окон.
-- Сквозные клики реализованы через `WS_EX_TRANSPARENT`.
 - Настройки находятся на отдельной странице за кнопкой-шестерёнкой.
 - Подтверждения, ошибки и информационные сообщения используют собственное модальное WPF-окно в палитре приложения.
 - Режим просмотра или редактирования выбирается тумблером на рабочей панели.
-- В SQLite сохраняются `AlwaysOnTop`, `ClickThrough`, `Opacity`, `EditMode`, `WindowWidth`, `WindowHeight`, `WindowLeft` и `WindowTop`; размер и позиция восстанавливаются при запуске. Если сохранённая позиция выходит за пределы текущей виртуальной области экранов, окно ограничивается видимой областью.
+- В SQLite сохраняются `AlwaysOnTop`, `Opacity`, `EditMode`, `WindowWidth`, `WindowHeight`, `WindowLeft` и `WindowTop`; прозрачность ограничена диапазоном 50–100%, выбранное значение восстанавливается при запуске. Если сохранённая позиция выходит за пределы текущей виртуальной области экранов, окно ограничивается видимой областью.
 - Глобальные сочетания:
   - `Ctrl+Alt+T` — переключить «поверх окон».
-  - `Ctrl+Alt+I` — переключить сквозные клики.
-  - `Ctrl+Alt+P` — переключить пониженную прозрачность.
   - `Ctrl+Alt+Q` — закрыть приложение.
 - `Ctrl+S` сохраняет выбранную запись в режиме редактирования; `Esc` закрывает страницу настроек.
 
@@ -91,7 +88,7 @@
 - `Articles`: `Id`, `DocumentId`, nullable `ParentArticleId`, `ArticleNumber`, `ShortTitle`, `ArticleType`, `Stars`, `SortOrder`, `Body`, `ArticleLink`, `Arrest`, `Fine`, булевы колонки `WeaponLicenseConfiscated`, `DriverLicenseConfiscated`, `HuntingLicenseConfiscated`, `WaterTransportLicenseConfiscated`, `AirTransportLicenseConfiscated` и `AttorneyLicenseConfiscated`, временные метки. Пустой `ParentArticleId` означает статью верхнего уровня. При запуске более глубокие старые вложения поднимаются до подстатей исходной статьи. Для старых баз добавляются `ParentArticleId` со значением `NULL`, `ShortTitle` с пустым значением и колонки изъятий со значением `0`. При запуске из старых баз содержимое `Title` переносится в пустой `ArticleNumber`, затем удаляются устаревшие колонки `Title` и `Punishment`.
 - `QuickCopyButtons`: кнопки быстрого копирования и их порядок отображения.
 - `QuickCopyButtonArticles`: состав кнопок и порядок статей внутри них.
-- `AppSettings`: одна строка настроек приложения (`AlwaysOnTop`, `ClickThrough`, `Opacity`, `EditMode`, `WindowWidth`, `WindowHeight`).
+- `AppSettings`: одна строка настроек приложения (`AlwaysOnTop`, `Opacity`, `EditMode`, `WindowWidth`, `WindowHeight`).
 - `DatabaseSchemaManager` добавляет недостающие колонки старым БД и переносит старые названия статей в `ArticleNumber`, если соответствующее поле было пустым.
 - Вычисляемая строка поиска не хранится отдельной колонкой: она строится из номера и содержимого статьи, а фильтр обновляется при сохранении.
 

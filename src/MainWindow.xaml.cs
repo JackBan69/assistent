@@ -38,7 +38,6 @@ public partial class MainWindow : Window
     private ArticleNode? _selectedDocument;
     private ArticleNode? _selectedNode;
     private QuickCopyButton? _selectedQuickCopyButton;
-    private bool _isClickThrough;
     private bool _isRegisteringOpacity;
     private bool _isUpdatingSettings;
     private bool _isLoadingEditor;
@@ -50,7 +49,6 @@ public partial class MainWindow : Window
     private bool _isUpdatingModeControls;
     private bool _showFullDocumentNames;
     private int? _pendingStars;
-    private double _lastOpacity = 0.94;
 
     public MainWindow()
     {
@@ -65,10 +63,10 @@ public partial class MainWindow : Window
         Height = _appSettings.WindowHeight;
         RestoreWindowPosition();
         Topmost = _appSettings.AlwaysOnTop;
-        Opacity = Math.Clamp(_appSettings.Opacity, 0.35, 1.0);
-        _lastOpacity = Opacity > 0.8 ? Opacity : 0.94;
+        Opacity = Math.Clamp(_appSettings.Opacity, 0.5, 1.0);
         _isRegisteringOpacity = true;
         OpacitySlider.Value = Opacity * 100;
+        OpacityValueText.Text = $"{OpacitySlider.Value:0}%";
         _isRegisteringOpacity = false;
 
         foreach (var node in _repository.LoadTree())
@@ -112,7 +110,6 @@ public partial class MainWindow : Window
     private void Window_SourceInitialized(object? sender, EventArgs e)
     {
         _globalHotkeyManager.Initialize(this);
-        SetClickThrough(_appSettings.ClickThrough, persist: false);
         UpdateSettingsControls();
         UpdateHotkeyStatus();
     }
@@ -141,12 +138,6 @@ public partial class MainWindow : Window
         {
             case GlobalHotkeyAction.Topmost:
                 SetTopmost(!Topmost);
-                break;
-            case GlobalHotkeyAction.ClickThrough:
-                SetClickThrough(!_isClickThrough);
-                break;
-            case GlobalHotkeyAction.Opacity:
-                ToggleOpacity();
                 break;
             case GlobalHotkeyAction.Close:
                 Close();
@@ -672,8 +663,7 @@ public partial class MainWindow : Window
     {
         _appSettings = new AppSettings(
             AlwaysOnTop: Topmost,
-            ClickThrough: _isClickThrough,
-            Opacity: Math.Clamp(Opacity, 0.35, 1.0),
+            Opacity: Math.Clamp(Opacity, 0.5, 1.0),
             EditMode: _isEditMode,
             WindowWidth: GetWindowWidthForSettings(),
             WindowHeight: GetWindowHeightForSettings(),
@@ -2297,10 +2287,6 @@ public partial class MainWindow : Window
         {
             SetTopmost(TopmostCheckBox.IsChecked == true);
         }
-        else if (sender == ClickThroughCheckBox)
-        {
-            SetClickThrough(ClickThroughCheckBox.IsChecked == true);
-        }
     }
 
     private void Header_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -2323,34 +2309,6 @@ public partial class MainWindow : Window
 
         Opacity = OpacitySlider.Value / 100d;
         OpacityValueText.Text = $"{OpacitySlider.Value:0}%";
-        if (OpacitySlider.Value > 1)
-        {
-            _lastOpacity = Opacity;
-        }
-
-        SaveAppSettings();
-    }
-
-    private void ToggleOpacity()
-    {
-        if (Opacity > 0.8)
-        {
-            _lastOpacity = Opacity;
-            SetOpacity(0.55);
-        }
-        else
-        {
-            SetOpacity(_lastOpacity > 0.8 ? _lastOpacity : 0.94);
-        }
-    }
-
-    private void SetOpacity(double value)
-    {
-        _isRegisteringOpacity = true;
-        Opacity = Math.Clamp(value, 0.35, 1.0);
-        OpacitySlider.Value = Opacity * 100;
-        OpacityValueText.Text = $"{OpacitySlider.Value:0}%";
-        _isRegisteringOpacity = false;
         SaveAppSettings();
     }
 
@@ -2361,25 +2319,12 @@ public partial class MainWindow : Window
         SaveAppSettings();
     }
 
-    private void SetClickThrough(bool value, bool persist = true)
-    {
-        _isClickThrough = value;
-        _globalHotkeyManager.SetClickThrough(value);
-
-        UpdateSettingsControls();
-        if (persist)
-        {
-            SaveAppSettings();
-        }
-    }
-
     private void UpdateSettingsControls()
     {
-        if (TopmostCheckBox is not null && ClickThroughCheckBox is not null)
+        if (TopmostCheckBox is not null)
         {
             _isUpdatingSettings = true;
             TopmostCheckBox.IsChecked = Topmost;
-            ClickThroughCheckBox.IsChecked = _isClickThrough;
             _isUpdatingSettings = false;
         }
     }

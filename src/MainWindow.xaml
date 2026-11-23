@@ -1773,28 +1773,6 @@
 
                 <Border Height="1" Background="#33445568" Margin="0,0,0,10" />
 
-                <Grid Margin="0,0,0,10">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <StackPanel>
-                    <TextBlock Text="Пропускать щелчки мыши"
-                               Foreground="#F3F6FB"
-                               FontSize="13" />
-                    <TextBlock Text="Клики проходят сквозь окно к приложению под ним"
-                               Foreground="#9BA9BC"
-                               FontSize="11"
-                               Margin="0,3,9,0" />
-                  </StackPanel>
-                  <CheckBox x:Name="ClickThroughCheckBox"
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            ToolTip="Горячая клавиша: Ctrl+Alt+I"
-                            Checked="WindowSetting_Changed"
-                            Unchecked="WindowSetting_Changed" />
-                </Grid>
-
                 <Border Height="1" Background="#33445568" Margin="0,0,0,10" />
 
                 <Grid>
@@ -1816,7 +1794,7 @@
                               VerticalAlignment="Center">
                     <Slider x:Name="OpacitySlider"
                             Width="130"
-                            Minimum="35"
+                            Minimum="50"
                             Maximum="100"
                             Value="94"
                             VerticalAlignment="Center"
@@ -1849,18 +1827,9 @@
                 <TextBlock Foreground="#B8C3D1" FontSize="11" LineHeight="18">
                   <Run Text="Ctrl+Alt+T" Foreground="#F3F6FB" />
                   <Run Text="  Поверх других окон&#x0a;" />
-                  <Run Text="Ctrl+Alt+I" Foreground="#F3F6FB" />
-                  <Run Text="  Переключить сквозные щелчки&#x0a;" />
-                  <Run Text="Ctrl+Alt+P" Foreground="#F3F6FB" />
-                  <Run Text="  Переключить прозрачность&#x0a;" />
                   <Run Text="Ctrl+Alt+Q" Foreground="#F3F6FB" />
                   <Run Text="  Закрыть приложение" />
                 </TextBlock>
-                <TextBlock Text="Если включён сквозной ввод, нажмите Ctrl+Alt+I, чтобы вернуть управление мышью."
-                           Foreground="#88BFAE"
-                           FontSize="11"
-                           TextWrapping="Wrap"
-                           Margin="0,9,0,0" />
                 <TextBlock x:Name="HotkeyStatusText"
                            Foreground="#D8A77E"
                            FontSize="10"

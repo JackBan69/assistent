@@ -2,7 +2,6 @@ namespace Assistent;
 
 public sealed record AppSettings(
     bool AlwaysOnTop,
-    bool ClickThrough,
     double Opacity,
     bool EditMode,
     double WindowWidth,
@@ -12,7 +11,6 @@ public sealed record AppSettings(
 {
     public static AppSettings Default { get; } = new(
         AlwaysOnTop: true,
-        ClickThrough: false,
         Opacity: 0.94,
         EditMode: false,
         WindowWidth: 1160,

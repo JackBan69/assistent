@@ -157,7 +157,7 @@ public sealed partial class ContentRepository
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT AlwaysOnTop, ClickThrough, Opacity, EditMode, WindowWidth, WindowHeight,
+                SELECT AlwaysOnTop, Opacity, EditMode, WindowWidth, WindowHeight,
                        WindowLeft, WindowTop
                 FROM AppSettings
                 WHERE Id = 1;
@@ -167,13 +167,12 @@ public sealed partial class ContentRepository
             {
                 return new AppSettings(
                     AlwaysOnTop: reader.GetInt64(0) != 0,
-                    ClickThrough: reader.GetInt64(1) != 0,
-                    Opacity: Math.Clamp(reader.GetDouble(2), 0.35, 1.0),
-                    EditMode: reader.GetInt64(3) != 0,
-                    WindowWidth: NormalizeWindowDimension(reader.GetDouble(4), 520, AppSettings.Default.WindowWidth),
-                    WindowHeight: NormalizeWindowDimension(reader.GetDouble(5), 340, AppSettings.Default.WindowHeight),
-                    WindowLeft: ReadWindowCoordinate(reader, 6),
-                    WindowTop: ReadWindowCoordinate(reader, 7));
+                    Opacity: Math.Clamp(reader.GetDouble(1), 0.5, 1.0),
+                    EditMode: reader.GetInt64(2) != 0,
+                    WindowWidth: NormalizeWindowDimension(reader.GetDouble(3), 520, AppSettings.Default.WindowWidth),
+                    WindowHeight: NormalizeWindowDimension(reader.GetDouble(4), 340, AppSettings.Default.WindowHeight),
+                    WindowLeft: ReadWindowCoordinate(reader, 5),
+                    WindowTop: ReadWindowCoordinate(reader, 6));
             }
         }
 
@@ -351,12 +350,11 @@ public sealed partial class ContentRepository
         using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO AppSettings (
-                Id, AlwaysOnTop, ClickThrough, Opacity, EditMode, WindowWidth, WindowHeight, WindowLeft, WindowTop)
+                Id, AlwaysOnTop, Opacity, EditMode, WindowWidth, WindowHeight, WindowLeft, WindowTop)
             VALUES (
-                1, $alwaysOnTop, $clickThrough, $opacity, $editMode, $windowWidth, $windowHeight, $windowLeft, $windowTop)
+                1, $alwaysOnTop, $opacity, $editMode, $windowWidth, $windowHeight, $windowLeft, $windowTop)
             ON CONFLICT(Id) DO UPDATE SET
                 AlwaysOnTop = excluded.AlwaysOnTop,
-                ClickThrough = excluded.ClickThrough,
                 Opacity = excluded.Opacity,
                 EditMode = excluded.EditMode,
                 WindowWidth = excluded.WindowWidth,
@@ -365,8 +363,7 @@ public sealed partial class ContentRepository
                 WindowTop = excluded.WindowTop;
             """;
         command.Parameters.AddWithValue("$alwaysOnTop", settings.AlwaysOnTop ? 1 : 0);
-        command.Parameters.AddWithValue("$clickThrough", settings.ClickThrough ? 1 : 0);
-        command.Parameters.AddWithValue("$opacity", Math.Clamp(settings.Opacity, 0.35, 1.0));
+        command.Parameters.AddWithValue("$opacity", Math.Clamp(settings.Opacity, 0.5, 1.0));
         command.Parameters.AddWithValue("$editMode", settings.EditMode ? 1 : 0);
         command.Parameters.AddWithValue("$windowWidth", NormalizeWindowDimension(settings.WindowWidth, 520, AppSettings.Default.WindowWidth));
         command.Parameters.AddWithValue("$windowHeight", NormalizeWindowDimension(settings.WindowHeight, 340, AppSettings.Default.WindowHeight));

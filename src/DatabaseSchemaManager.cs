@@ -83,7 +83,6 @@ internal sealed class DatabaseSchemaManager
             CREATE TABLE IF NOT EXISTS AppSettings (
                 Id INTEGER PRIMARY KEY CHECK (Id = 1),
                 AlwaysOnTop INTEGER NOT NULL DEFAULT 1,
-                ClickThrough INTEGER NOT NULL DEFAULT 0,
                 Opacity REAL NOT NULL DEFAULT 0.94,
                 EditMode INTEGER NOT NULL DEFAULT 0,
                 WindowWidth REAL NOT NULL DEFAULT 1160,
