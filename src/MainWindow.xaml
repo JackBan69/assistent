@@ -214,35 +214,21 @@
           </StackPanel>
         </Grid>
 
-        <Border x:Name="QuickCopyBar"
-                Grid.Row="1"
-                Margin="0,6,0,0"
-                Padding="7,4"
-                Background="#66232C3A"
-                BorderBrush="#33495C"
-                BorderThickness="1"
-                CornerRadius="8"
-                Visibility="Collapsed">
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Button x:Name="AddQuickCopyButtonControl"
-                    Style="{StaticResource WorkspaceActionButtonStyle}"
-                    Content="+"
-                    Width="24"
-                    Height="24"
-                    Padding="0"
-                    Margin="0,0,5,0"
-                    FontSize="14"
-                    ToolTip="Добавить кнопку быстрого копирования"
-                    VerticalAlignment="Center"
-                    AutomationProperties.Name="Добавить кнопку быстрого копирования"
-                    Visibility="Collapsed"
-                    Click="AddQuickCopyButton_Click" />
-            <ItemsControl x:Name="QuickCopyButtonsPanel"
-                          Grid.Column="1">
+        <Grid Grid.Row="1">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Border x:Name="QuickCopyBar"
+                  Grid.Column="0"
+                  Margin="0,6,0,0"
+                  Padding="7,4"
+                  Background="#66232C3A"
+                  BorderBrush="#33495C"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  Visibility="Collapsed">
+            <ItemsControl x:Name="QuickCopyButtonsPanel">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <WrapPanel />
@@ -295,8 +281,22 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-          </Grid>
-        </Border>
+          </Border>
+          <Button x:Name="AddQuickCopyButtonControl"
+                  Grid.Column="1"
+                  Style="{StaticResource WorkspaceActionButtonStyle}"
+                  Content="+"
+                  Width="24"
+                  Height="24"
+                  Padding="0"
+                  Margin="5,6,0,0"
+                  FontSize="14"
+                  ToolTip="Добавить кнопку быстрого копирования"
+                  VerticalAlignment="Center"
+                  AutomationProperties.Name="Добавить кнопку быстрого копирования"
+                  Visibility="Collapsed"
+                  Click="AddQuickCopyButton_Click" />
+        </Grid>
 
         <Grid Grid.Row="2" Margin="0,6,0,0">
           <Grid.ColumnDefinitions>

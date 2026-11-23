@@ -451,13 +451,16 @@ public partial class MainWindow : Window
     {
         var articleCount = _treeNodes.Sum(document => document.EnumerateArticles().Count());
         var configuredButtonCount = _quickCopyButtons.Count(button => button.HasArticles);
-        QuickCopyBar.Visibility = configuredButtonCount > 0 ||
-                                 (_isEditMode && (articleCount > 0 || _quickCopyButtons.Count > 0))
+        var isQuickCopyBarVisible = configuredButtonCount > 0 ||
+                                    (_isEditMode && (articleCount > 0 || _quickCopyButtons.Count > 0));
+        QuickCopyBar.Visibility = isQuickCopyBarVisible
             ? Visibility.Visible
             : Visibility.Collapsed;
         QuickCopyButtonsPanel.Tag = _isEditMode;
         AddQuickCopyButtonControl.IsEnabled = articleCount > 0;
-        AddQuickCopyButtonControl.Visibility = _isEditMode ? Visibility.Visible : Visibility.Collapsed;
+        AddQuickCopyButtonControl.Visibility = _isEditMode && isQuickCopyBarVisible
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         UpdateQuickCopyEditorHint();
     }
 
