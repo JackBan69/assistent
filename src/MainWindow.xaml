@@ -457,19 +457,24 @@
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
               </Grid.RowDefinitions>
 
               <Grid Grid.Row="0" Margin="7,7,7,4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <TextBox x:Name="TreeFilterTextBox"
                          Style="{StaticResource EditorTextBoxStyle}"
                          Height="30"
                          Padding="7,4"
+                         Margin="0,0,7,0"
                          ToolTip="Фильтр по документам и статьям. Все слова в запросе обязательны; несколько запросов разделяйте запятыми"
                          AutomationProperties.Name="Быстрый фильтр документов и статей"
                          TextChanged="TreeFilterTextBox_TextChanged" />
                 <TextBlock Text="Фильтр документов и статей"
+                           Grid.Column="0"
                            Margin="8,0,0,0"
                            Foreground="#8291A5"
                            FontSize="11"
@@ -486,47 +491,39 @@
                     </Style>
                   </TextBlock.Style>
                 </TextBlock>
+                <StackPanel Grid.Column="1"
+                            x:Name="EditActionsPanel"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Visibility="Collapsed">
+                  <Button x:Name="AddArticleButton"
+                          Style="{StaticResource WorkspaceToolbarButtonStyle}"
+                          Content="＋  Статья"
+                          ToolTip="Создать статью или подстатью внутри выбранной записи"
+                          IsEnabled="False"
+                          Click="AddArticleButton_Click" />
+                  <Button x:Name="MoveNodeUpButton"
+                          Style="{StaticResource WorkspaceToolbarButtonStyle}"
+                          Content="↑"
+                          Width="28"
+                          Padding="0"
+                          FontSize="15"
+                          ToolTip="Переместить выбранный документ или статью выше"
+                          IsEnabled="False"
+                          Click="MoveNodeUpButton_Click" />
+                  <Button x:Name="MoveNodeDownButton"
+                          Style="{StaticResource WorkspaceToolbarButtonStyle}"
+                          Content="↓"
+                          Width="28"
+                          Padding="0"
+                          FontSize="15"
+                          ToolTip="Переместить выбранный документ или статью ниже"
+                          IsEnabled="False"
+                          Click="MoveNodeDownButton_Click" />
+                </StackPanel>
               </Grid>
 
-              <ScrollViewer Grid.Row="1"
-                            Margin="7,0,7,4"
-                            HorizontalScrollBarVisibility="Auto"
-                            VerticalScrollBarVisibility="Disabled">
-                <StackPanel Orientation="Horizontal"
-                            VerticalAlignment="Center">
-                  <StackPanel x:Name="EditActionsPanel"
-                              Orientation="Horizontal"
-                              Visibility="Collapsed">
-                    <Button x:Name="AddArticleButton"
-                            Style="{StaticResource WorkspaceToolbarButtonStyle}"
-                            Content="＋  Статья"
-                            ToolTip="Создать статью или подстатью внутри выбранной записи"
-                            IsEnabled="False"
-                            Click="AddArticleButton_Click" />
-                    <Button x:Name="MoveNodeUpButton"
-                            Style="{StaticResource WorkspaceToolbarButtonStyle}"
-                            Content="↑"
-                            Width="28"
-                            Padding="0"
-                            FontSize="15"
-                            ToolTip="Переместить выбранный документ или статью выше"
-                            IsEnabled="False"
-                            Click="MoveNodeUpButton_Click" />
-                    <Button x:Name="MoveNodeDownButton"
-                            Style="{StaticResource WorkspaceToolbarButtonStyle}"
-                            Content="↓"
-                            Width="28"
-                            Padding="0"
-                            FontSize="15"
-                            ToolTip="Переместить выбранный документ или статью ниже"
-                            IsEnabled="False"
-                            Click="MoveNodeDownButton_Click" />
-                  </StackPanel>
-
-                </StackPanel>
-              </ScrollViewer>
-
-              <Grid Grid.Row="2" Margin="28,0,8,3">
+              <Grid Grid.Row="1" Margin="28,0,8,3">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleMainColumn" />
                   <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleTypeColumn" />
@@ -567,7 +564,7 @@
               </Grid>
 
               <TreeView x:Name="ArticleTree"
-                        Grid.Row="3"
+                        Grid.Row="2"
                         Background="Transparent"
                         BorderThickness="0"
                         Padding="6,2"
