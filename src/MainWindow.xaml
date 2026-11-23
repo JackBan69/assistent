@@ -345,6 +345,7 @@
                          Foreground="#E7EDF6"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                         PreviewMouseLeftButtonDown="DocumentList_PreviewMouseLeftButtonDown"
                          SelectionChanged="DocumentList_SelectionChanged">
                   <ListBox.Resources>
                     <DataTemplate x:Key="CompactDocumentTemplate">

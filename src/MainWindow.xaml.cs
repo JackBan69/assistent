@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Navigation;
 using System.Windows.Media;
 using Microsoft.Win32;
@@ -1199,6 +1200,27 @@ public partial class MainWindow : Window
             {
                 _isRestoringSelection = wasRestoringSelection;
             }
+            return;
+        }
+
+        SetSelectedDocument(document);
+        SetEditorNode(document);
+        SaveStatusText.Text = string.Empty;
+    }
+
+    private void DocumentList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject originalSource ||
+            ItemsControl.ContainerFromElement(DocumentList, originalSource) is not ListBoxItem item ||
+            item.DataContext is not ArticleNode document ||
+            !ReferenceEquals(DocumentList.SelectedItem, document) ||
+            !ReferenceEquals(_selectedDocument, document))
+        {
+            return;
+        }
+
+        if (!TryLeaveCurrentNode())
+        {
             return;
         }
 
