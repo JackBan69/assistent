@@ -51,6 +51,7 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
 
           <StackPanel Grid.Column="0"
@@ -89,8 +90,72 @@
             </StackPanel>
           </StackPanel>
 
+          <StackPanel Grid.Column="1"
+                      Orientation="Horizontal"
+                      VerticalAlignment="Center"
+                      Margin="0,0,10,0">
+            <TextBlock FontSize="10"
+                       Margin="0,0,8,0"
+                       VerticalAlignment="Center">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Text" Value="Просмотр" />
+                  <Setter Property="Foreground" Value="#F3F6FB" />
+                  <Setter Property="FontWeight" Value="SemiBold" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsChecked, ElementName=EditModeToggleButton}" Value="True">
+                      <Setter Property="Text" Value="Редактирование" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <ToggleButton x:Name="EditModeToggleButton"
+                          Content="&#xE70F;"
+                          FontFamily="Segoe MDL2 Assets"
+                          FontSize="13"
+                          Foreground="#DCE4EF"
+                          Width="30"
+                          Height="30"
+                          Padding="0"
+                          VerticalAlignment="Center"
+                          ToolTip="Включить режим редактирования"
+                          AutomationProperties.Name="Режим редактирования"
+                          AutomationProperties.HelpText="Переключает между просмотром и редактированием"
+                          Checked="WorkspaceModeToggle_Changed"
+                          Unchecked="WorkspaceModeToggle_Changed">
+              <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                  <Border x:Name="ModeIconBorder"
+                          Background="#3344566A"
+                          BorderBrush="#667D91A8"
+                          BorderThickness="1"
+                          CornerRadius="8">
+                    <ContentPresenter HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="ModeIconBorder" Property="Background" Value="#FF345C85" />
+                      <Setter TargetName="ModeIconBorder" Property="BorderBrush" Value="#FF648DB8" />
+                      <Setter Property="Foreground" Value="#FFFFFFFF" />
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="ModeIconBorder" Property="BorderBrush" Value="#FF9AB1CC" />
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True">
+                      <Setter TargetName="ModeIconBorder" Property="BorderBrush" Value="#FF9AB1CC" />
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                      <Setter TargetName="ModeIconBorder" Property="Opacity" Value="0.55" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </ToggleButton.Template>
+            </ToggleButton>
+          </StackPanel>
           <Button x:Name="SettingsToggleButton"
-                  Grid.Column="1"
+                  Grid.Column="2"
                   Style="{StaticResource HeaderButtonStyle}"
                   Content="&#xE713;"
                   FontFamily="Segoe MDL2 Assets"
@@ -103,7 +168,7 @@
                   ToolTip="Настройки"
                   AutomationProperties.Name="Настройки"
                   Click="SettingsToggleButton_Click" />
-          <Button Grid.Column="2"
+          <Button Grid.Column="3"
                   Style="{StaticResource HeaderButtonStyle}"
                   Content="&#xE8BB;"
                   FontFamily="Segoe MDL2 Assets"
@@ -120,101 +185,10 @@
       <Grid x:Name="WorkspaceView" Grid.Row="1" Margin="15,12,15,13">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">
-          <StackPanel HorizontalAlignment="Right"
-                      Orientation="Horizontal"
-                      VerticalAlignment="Center">
-            <TextBlock x:Name="ViewModeLabel"
-                       Text="Просмотр"
-                       FontSize="10"
-                       VerticalAlignment="Center">
-              <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                  <Setter Property="Foreground" Value="#8291A5" />
-                  <Setter Property="FontWeight" Value="Normal" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding IsChecked, ElementName=EditModeToggleButton}" Value="False">
-                      <Setter Property="Foreground" Value="#F3F6FB" />
-                      <Setter Property="FontWeight" Value="SemiBold" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </TextBlock.Style>
-            </TextBlock>
-            <ToggleButton x:Name="EditModeToggleButton"
-                          Width="38"
-                          Height="21"
-                          Margin="6,0"
-                          VerticalAlignment="Center"
-                          ToolTip="Включить режим редактирования"
-                          AutomationProperties.Name="Режим работы"
-                          AutomationProperties.HelpText="Переключает между просмотром и редактированием"
-                          Checked="WorkspaceModeToggle_Changed"
-                          Unchecked="WorkspaceModeToggle_Changed">
-              <ToggleButton.Template>
-                <ControlTemplate TargetType="ToggleButton">
-                  <Border x:Name="SwitchTrack"
-                          Background="#3344566A"
-                          BorderBrush="#667D91A8"
-                          BorderThickness="1"
-                          CornerRadius="11">
-                    <Ellipse x:Name="SwitchThumb"
-                             Width="15"
-                             Height="15"
-                             Margin="2"
-                             HorizontalAlignment="Left"
-                             Fill="#F3F6FB" />
-                  </Border>
-                  <ControlTemplate.Triggers>
-                    <Trigger Property="IsChecked" Value="True">
-                      <Setter TargetName="SwitchTrack" Property="Background" Value="#FF345C85" />
-                      <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="#FF648DB8" />
-                      <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right" />
-                    </Trigger>
-                    <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="#FF9AB1CC" />
-                    </Trigger>
-                    <Trigger Property="IsKeyboardFocused" Value="True">
-                      <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="#FF9AB1CC" />
-                    </Trigger>
-                    <Trigger Property="IsEnabled" Value="False">
-                      <Setter TargetName="SwitchTrack" Property="Opacity" Value="0.55" />
-                    </Trigger>
-                  </ControlTemplate.Triggers>
-                </ControlTemplate>
-              </ToggleButton.Template>
-            </ToggleButton>
-            <TextBlock x:Name="EditModeLabel"
-                       Text="Редактирование"
-                       FontSize="10"
-                       VerticalAlignment="Center">
-              <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                  <Setter Property="Foreground" Value="#8291A5" />
-                  <Setter Property="FontWeight" Value="Normal" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding IsChecked, ElementName=EditModeToggleButton}" Value="True">
-                      <Setter Property="Foreground" Value="#F3F6FB" />
-                      <Setter Property="FontWeight" Value="SemiBold" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </TextBlock.Style>
-            </TextBlock>
-            <TextBlock x:Name="SaveStatusText"
-                       Text=""
-                       Foreground="#88BFAE"
-                       FontSize="10"
-                       VerticalAlignment="Center"
-                       Margin="9,0,0,0" />
-          </StackPanel>
-        </Grid>
-
-        <Grid Grid.Row="1">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
@@ -298,7 +272,7 @@
                   Click="AddQuickCopyButton_Click" />
         </Grid>
 
-        <Grid Grid.Row="2" Margin="0,6,0,0">
+        <Grid Grid.Row="1" Margin="0,6,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="DocumentColumnDefinition" Width="Auto" />
             <ColumnDefinition Width="2.7*" />

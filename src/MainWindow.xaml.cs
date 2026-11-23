@@ -275,7 +275,6 @@ public partial class MainWindow : Window
 
             _quickCopyButtons.Move(currentIndex, targetIndex);
             UpdateQuickCopyButtonMoveControls();
-            SaveStatusText.Text = "Порядок кнопок копирования изменён";
         }
         catch (Exception exception)
         {
@@ -435,7 +434,6 @@ public partial class MainWindow : Window
         try
         {
             Clipboard.SetText(text);
-            SaveStatusText.Text = $"Скопировано: {text}";
         }
         catch (Exception exception)
         {
@@ -969,7 +967,6 @@ public partial class MainWindow : Window
             SelectNodeForEditing(document);
             NameTextBox.Focus();
             NameTextBox.SelectAll();
-            SaveStatusText.Text = "Документ добавлен";
         }
         catch (Exception exception)
         {
@@ -1027,7 +1024,6 @@ public partial class MainWindow : Window
             SelectNodeForEditing(article);
             ArticleNumberTextBox.Focus();
             ArticleNumberTextBox.SelectAll();
-            SaveStatusText.Text = parentArticle is null ? "Статья добавлена" : "Подстатья добавлена";
         }
         catch (Exception exception)
         {
@@ -1118,7 +1114,6 @@ public partial class MainWindow : Window
 
             SelectTreeItem(_selectedNode);
             UpdateSelectedNodeMoveButtons();
-            SaveStatusText.Text = "Порядок изменён";
         }
         catch (Exception exception)
         {
@@ -1179,7 +1174,6 @@ public partial class MainWindow : Window
         }
 
         SetEditorNode(nextNode);
-        SaveStatusText.Text = string.Empty;
     }
 
     private void DocumentList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1208,7 +1202,6 @@ public partial class MainWindow : Window
 
         SetSelectedDocument(document);
         SetEditorNode(document);
-        SaveStatusText.Text = string.Empty;
     }
 
     private void DocumentList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -1229,7 +1222,6 @@ public partial class MainWindow : Window
 
         SetSelectedDocument(document);
         SetEditorNode(document);
-        SaveStatusText.Text = string.Empty;
     }
 
     private void DocumentNameModeButton_Click(object sender, RoutedEventArgs e)
@@ -1589,7 +1581,6 @@ public partial class MainWindow : Window
         _isDirty = true;
         SaveButton.IsEnabled = true;
         EditorSaveStatusText.Text = "Есть несохранённые изменения";
-        SaveStatusText.Text = string.Empty;
     }
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
@@ -1651,9 +1642,6 @@ public partial class MainWindow : Window
             {
                 SelectNodeForEditing(nextDocument);
             }
-            SaveStatusText.Text = node.DocumentId is null
-                ? "Документ удалён"
-                : node.ParentArticleId is null ? "Статья удалена" : "Подстатья удалена";
         }
         catch (Exception exception)
         {
@@ -1794,7 +1782,6 @@ public partial class MainWindow : Window
             _isDirty = false;
             SaveButton.IsEnabled = false;
             EditorSaveStatusText.Text = "Сохранено";
-            SaveStatusText.Text = string.Empty;
             if (!string.IsNullOrWhiteSpace(TreeFilterTextBox.Text))
             {
                 ApplyTreeFilter();
