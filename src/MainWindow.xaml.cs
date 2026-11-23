@@ -1296,15 +1296,15 @@ public partial class MainWindow : Window
             _selectedDocument = document;
             SelectDocumentListItem(document);
 
+            if (!preserveTreeSelection &&
+                ArticleTree.SelectedItem is ArticleNode selectedArticle &&
+                FindRealizedTreeItemContainer(ArticleTree, selectedArticle) is { } selectedContainer)
+            {
+                selectedContainer.IsSelected = false;
+            }
+
             if (documentChanged)
             {
-                if (!preserveTreeSelection &&
-                    ArticleTree.SelectedItem is ArticleNode selectedArticle &&
-                    FindRealizedTreeItemContainer(ArticleTree, selectedArticle) is { } selectedContainer)
-                {
-                    selectedContainer.IsSelected = false;
-                }
-
                 IEnumerable? articleTreeItemsSource = _showAllDocumentsInArticleTree
                     ? _articleTreeDocumentsView
                     : document?.Children;
