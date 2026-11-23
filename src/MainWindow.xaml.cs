@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -31,6 +32,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<ArticleNode> _treeNodes = [];
     private readonly ObservableCollection<QuickCopyButton> _quickCopyButtons = [];
     private ICollectionView? _documentsView;
+    private ICollectionView? _articleTreeDocumentsView;
     private ICollectionView? _quickCopyArticlesView;
     private AppSettings _appSettings = AppSettings.Default;
     private ArticleNode? _selectedDocument;
@@ -42,6 +44,7 @@ public partial class MainWindow : Window
     private bool _isLoadingEditor;
     private bool _isDirty;
     private bool _isRestoringSelection;
+    private bool _showAllDocumentsInArticleTree;
     private bool _isEditMode;
     private bool _isQuickCopyEditorOpen;
     private bool _isUpdatingModeControls;
@@ -81,6 +84,7 @@ public partial class MainWindow : Window
         UpdateQuickCopyVisibility();
 
         _documentsView = CollectionViewSource.GetDefaultView(_treeNodes);
+        _articleTreeDocumentsView = new ListCollectionView(_treeNodes);
         DocumentList.ItemTemplate = (DataTemplate)DocumentList.Resources["CompactDocumentTemplate"];
         DocumentList.ItemContainerStyle = (Style)DocumentList.Resources["CompactDocumentItemContainerStyle"];
         DocumentList.ItemsSource = _documentsView;
@@ -1173,6 +1177,19 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (nextNode.DocumentId is long documentId)
+        {
+            var document = _treeNodes.FirstOrDefault(item => item.Id == documentId);
+            if (document is not null && !ReferenceEquals(document, _selectedDocument))
+            {
+                SetSelectedDocument(document, preserveTreeSelection: _showAllDocumentsInArticleTree);
+            }
+        }
+        else
+        {
+            SetSelectedDocument(nextNode, preserveTreeSelection: _showAllDocumentsInArticleTree);
+        }
+
         SetEditorNode(nextNode);
     }
 
@@ -1256,7 +1273,7 @@ public partial class MainWindow : Window
             : "Краткая форма. Нажмите, чтобы показать полные названия";
     }
 
-    private void SetSelectedDocument(ArticleNode? document)
+    private void SetSelectedDocument(ArticleNode? document, bool preserveTreeSelection = false)
     {
         var documentChanged = !ReferenceEquals(_selectedDocument, document);
         var wasRestoringSelection = _isRestoringSelection;
@@ -1268,14 +1285,21 @@ public partial class MainWindow : Window
 
             if (documentChanged)
             {
-                if (ArticleTree.SelectedItem is ArticleNode selectedArticle &&
+                if (!preserveTreeSelection &&
+                    ArticleTree.SelectedItem is ArticleNode selectedArticle &&
                     FindRealizedTreeItemContainer(ArticleTree, selectedArticle) is { } selectedContainer)
                 {
                     selectedContainer.IsSelected = false;
                 }
 
-                ArticleTree.ItemsSource = null;
-                ArticleTree.ItemsSource = document?.Children;
+                IEnumerable? articleTreeItemsSource = _showAllDocumentsInArticleTree
+                    ? _articleTreeDocumentsView
+                    : document?.Children;
+                if (!ReferenceEquals(ArticleTree.ItemsSource, articleTreeItemsSource))
+                {
+                    ArticleTree.ItemsSource = null;
+                    ArticleTree.ItemsSource = articleTreeItemsSource;
+                }
             }
         }
         finally
@@ -1307,8 +1331,18 @@ public partial class MainWindow : Window
 
     private void TreeFilterTextBox_TextChanged(object sender, TextChangedEventArgs e)
     {
+        ClearTreeFilterButton.Visibility = string.IsNullOrEmpty(TreeFilterTextBox.Text)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         _treeFilterTimer.Stop();
         _treeFilterTimer.Start();
+    }
+
+    private void ClearTreeFilterButton_Click(object sender, RoutedEventArgs e)
+    {
+        TreeFilterTextBox.Clear();
+        TreeFilterTextBox.Focus();
+        ApplyTreeFilter();
     }
 
     private void TreeFilterTimer_Tick(object? sender, EventArgs e)
@@ -1380,6 +1414,11 @@ public partial class MainWindow : Window
             return hasMatch;
         }
 
+        Predicate<object>? documentFilter = !hasFilter
+            ? null
+            : item => item is ArticleNode document &&
+                      (MatchesCached(document) || document.Children.Any(HasMatchingCached));
+
         var wasRestoringSelection = _isRestoringSelection;
         _isRestoringSelection = true;
 
@@ -1390,16 +1429,27 @@ public partial class MainWindow : Window
                 var documentMatches = hasFilter && MatchesCached(document);
                 ApplyArticleFilter(document, filterGroups, documentMatches, MatchesCached, HasMatchingCached);
 
-                if (hasFilter && !documentMatches && document.Children.Any(HasMatchingCached))
+                if (hasFilter && (documentMatches || document.Children.Any(HasMatchingCached)))
                 {
                     document.IsExpanded = true;
                 }
             }
 
-            _documentsView.Filter = !hasFilter
-                ? null
-                : item => item is ArticleNode document &&
-                          (MatchesCached(document) || document.Children.Any(HasMatchingCached));
+            _documentsView.Filter = documentFilter;
+            if (_articleTreeDocumentsView is not null)
+            {
+                _articleTreeDocumentsView.Filter = documentFilter;
+            }
+
+            _showAllDocumentsInArticleTree = hasFilter;
+            IEnumerable? articleTreeItemsSource = hasFilter
+                ? _articleTreeDocumentsView
+                : _selectedDocument?.Children;
+            if (!ReferenceEquals(ArticleTree.ItemsSource, articleTreeItemsSource))
+            {
+                ArticleTree.ItemsSource = null;
+                ArticleTree.ItemsSource = articleTreeItemsSource;
+            }
         }
         finally
         {
@@ -1416,6 +1466,11 @@ public partial class MainWindow : Window
                 {
                     SelectTreeItem(_selectedNode);
                 }
+
+                if (_showAllDocumentsInArticleTree && !ReferenceEquals(ArticleTree.SelectedItem, _selectedNode))
+                {
+                    SelectTreeItemIfRealized(_selectedNode);
+                }
             }
             else
             {
@@ -1423,6 +1478,10 @@ public partial class MainWindow : Window
                 if (document is not null)
                 {
                     SelectDocumentListItem(document);
+                    if (!ReferenceEquals(_selectedDocument, document))
+                    {
+                        SetSelectedDocument(document, preserveTreeSelection: _showAllDocumentsInArticleTree);
+                    }
                 }
 
                 if (!ReferenceEquals(ArticleTree.SelectedItem, _selectedNode))
@@ -2146,6 +2205,11 @@ public partial class MainWindow : Window
         }
 
         ArticleTree.UpdateLayout();
+        if (_showAllDocumentsInArticleTree)
+        {
+            return FindRealizedTreeItemContainer(ArticleTree, node);
+        }
+
         if (node.ParentArticleId is not long parentArticleId)
         {
             return ArticleTree.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
@@ -2180,7 +2244,19 @@ public partial class MainWindow : Window
             EmptyDocumentsText.Visibility = Visibility.Collapsed;
         }
 
-        if (_selectedDocument is null)
+        if (_showAllDocumentsInArticleTree)
+        {
+            if (_articleTreeDocumentsView?.IsEmpty == true)
+            {
+                EmptyTreeText.Text = "Совпадений не найдено";
+                EmptyTreeText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                EmptyTreeText.Visibility = Visibility.Collapsed;
+            }
+        }
+        else if (_selectedDocument is null)
         {
             EmptyTreeText.Text = "Выберите документ слева, чтобы увидеть его статьи";
             EmptyTreeText.Visibility = Visibility.Visible;

@@ -443,7 +443,8 @@
                 <TextBox x:Name="TreeFilterTextBox"
                          Style="{StaticResource EditorTextBoxStyle}"
                          Height="30"
-                         Padding="7,4"
+                         Padding="7,4,38,4"
+                         VerticalContentAlignment="Center"
                          Margin="0,0,7,0"
                          ToolTip="Фильтр по документам и статьям. Все слова в запросе обязательны; несколько запросов разделяйте запятыми"
                          AutomationProperties.Name="Быстрый фильтр документов и статей"
@@ -466,6 +467,31 @@
                     </Style>
                   </TextBlock.Style>
                 </TextBlock>
+                <Button x:Name="ClearTreeFilterButton"
+                        Grid.Column="0"
+                        Style="{StaticResource HeaderButtonStyle}"
+                        Width="28"
+                        Height="28"
+                        Padding="0"
+                        Margin="0,0,11,0"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Cursor="Hand"
+                        ToolTip="Очистить поиск"
+                        AutomationProperties.Name="Очистить поиск"
+                        Visibility="Collapsed"
+                        Click="ClearTreeFilterButton_Click">
+                  <Path Data="M 2,2 L 8,8 M 8,2 L 2,8"
+                        Width="10"
+                        Height="10"
+                        Stroke="#B9C5D3"
+                        StrokeThickness="1.5"
+                        StrokeStartLineCap="Round"
+                        StrokeEndLineCap="Round" />
+                </Button>
                 <StackPanel Grid.Column="1"
                             x:Name="EditActionsPanel"
                             Orientation="Horizontal"
