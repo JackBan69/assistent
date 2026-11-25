@@ -47,13 +47,22 @@ public partial class MainWindow : Window
     private bool _isEditMode;
     private bool _isQuickCopyEditorOpen;
     private bool _isUpdatingModeControls;
-    private bool _showFullDocumentNames;
+    private bool _showFullDocumentNames = true;
+    private bool _isDetailsPanelVisible = true;
     private int? _pendingStars;
 
     public MainWindow()
     {
         InitializeComponent();
-        DocumentList.Tag = CompactDocumentItemMaxWidth;
+        DocumentList.Tag = FullDocumentSectionMaxWidth;
+        DocumentColumnDefinition.Width = new GridLength(FullDocumentSectionMaxWidth);
+        DocumentColumnDefinition.MaxWidth = FullDocumentSectionMaxWidth;
+        DocumentNameModeButton.ToolTip = "Полная форма. Нажмите, чтобы показать краткие названия";
+        DocumentsPanelTitle.Visibility = Visibility.Visible;
+        AddDocumentButton.Content = "＋  Документ";
+        AddDocumentButton.Width = double.NaN;
+        AddDocumentButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+        AddDocumentButton.Margin = new Thickness(10, 0, 10, 10);
 
         _globalHotkeyManager.HotkeyPressed += GlobalHotkeyManager_HotkeyPressed;
         _repository = new ContentRepository();
@@ -83,8 +92,8 @@ public partial class MainWindow : Window
 
         _documentsView = CollectionViewSource.GetDefaultView(_treeNodes);
         _articleTreeDocumentsView = new ListCollectionView(_treeNodes);
-        DocumentList.ItemTemplate = (DataTemplate)DocumentList.Resources["CompactDocumentTemplate"];
-        DocumentList.ItemContainerStyle = (Style)DocumentList.Resources["CompactDocumentItemContainerStyle"];
+        DocumentList.ItemTemplate = (DataTemplate)DocumentList.Resources["FullDocumentTemplate"];
+        DocumentList.ItemContainerStyle = (Style)DocumentList.Resources["FullDocumentItemContainerStyle"];
         DocumentList.ItemsSource = _documentsView;
         UpdateEmptyTreeState();
         UpdateModePanels();
@@ -504,6 +513,27 @@ public partial class MainWindow : Window
             : Visibility.Collapsed;
     }
 
+    private void DetailsPanelToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        _isDetailsPanelVisible = !_isDetailsPanelVisible;
+        DetailsPanelContainer.Visibility = _isDetailsPanelVisible
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        DetailsPanelColumnDefinition.MinWidth = _isDetailsPanelVisible ? 300 : 0;
+        DetailsPanelColumnDefinition.Width = _isDetailsPanelVisible
+            ? new GridLength(1.8, GridUnitType.Star)
+            : new GridLength(0);
+        DetailsPanelToggleButton.Content = _isDetailsPanelVisible ? "›" : "‹";
+        DetailsPanelToggleButton.ToolTip = _isDetailsPanelVisible
+            ? "Скрыть просмотр или редактор"
+            : "Показать просмотр или редактор";
+        DetailsPanelToggleButton.SetCurrentValue(
+            System.Windows.Automation.AutomationProperties.NameProperty,
+            _isDetailsPanelVisible
+                ? "Скрыть панель просмотра и редактирования"
+                : "Показать панель просмотра и редактирования");
+    }
+
     private void UpdateModeControls()
     {
         _isUpdatingModeControls = true;
@@ -574,14 +604,15 @@ public partial class MainWindow : Window
         var hasWaterTransportLicense = showArticleDetails && node!.UsesWaterTransportLicense && node!.WaterTransportLicenseConfiscated;
         var hasAirTransportLicense = showArticleDetails && node!.UsesAirTransportLicense && node!.AirTransportLicenseConfiscated;
         var hasAttorneyLicense = showArticleDetails && node!.UsesAttorneyLicense && node!.AttorneyLicenseConfiscated;
+        var hasConfiscatedLicense = hasWeaponLicense || hasDriverLicense || hasHuntingLicense ||
+                                    hasWaterTransportLicense || hasAirTransportLicense || hasAttorneyLicense;
         ViewWeaponLicenseIcon.Visibility = hasWeaponLicense ? Visibility.Visible : Visibility.Collapsed;
         ViewDriverLicenseIcon.Visibility = hasDriverLicense ? Visibility.Visible : Visibility.Collapsed;
         ViewHuntingLicenseIcon.Visibility = hasHuntingLicense ? Visibility.Visible : Visibility.Collapsed;
         ViewWaterTransportLicenseIcon.Visibility = hasWaterTransportLicense ? Visibility.Visible : Visibility.Collapsed;
         ViewAirTransportLicenseIcon.Visibility = hasAirTransportLicense ? Visibility.Visible : Visibility.Collapsed;
         ViewAttorneyLicenseIcon.Visibility = hasAttorneyLicense ? Visibility.Visible : Visibility.Collapsed;
-        ViewLicensesPanel.Visibility = hasWeaponLicense || hasDriverLicense || hasHuntingLicense ||
-                                       hasWaterTransportLicense || hasAirTransportLicense || hasAttorneyLicense
+        ViewLicensesPanel.Visibility = hasConfiscatedLicense
             ? Visibility.Visible
             : Visibility.Collapsed;
         ViewMetadataPanel.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
@@ -1257,6 +1288,14 @@ public partial class MainWindow : Window
     private void DocumentNameModeButton_Click(object sender, RoutedEventArgs e)
     {
         _showFullDocumentNames = !_showFullDocumentNames;
+        DocumentsPanelTitle.Visibility = _showFullDocumentNames
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        Grid.SetColumn(DocumentNameModeButton, _showFullDocumentNames ? 1 : 0);
+        Grid.SetColumnSpan(DocumentNameModeButton, _showFullDocumentNames ? 1 : 2);
+        DocumentNameModeButton.HorizontalAlignment = _showFullDocumentNames
+            ? HorizontalAlignment.Right
+            : HorizontalAlignment.Left;
         if (_showFullDocumentNames)
         {
             DocumentList.ItemTemplate = (DataTemplate)DocumentList.Resources["FullDocumentTemplate"];
@@ -1274,12 +1313,16 @@ public partial class MainWindow : Window
         DocumentColumnDefinition.MaxWidth = _showFullDocumentNames
             ? FullDocumentSectionMaxWidth
             : double.PositiveInfinity;
+        DocumentColumnDefinition.Width = new GridLength(
+            _showFullDocumentNames ? FullDocumentSectionMaxWidth : CompactDocumentItemMaxWidth + 24);
         AddDocumentButton.HorizontalAlignment = _showFullDocumentNames
-            ? HorizontalAlignment.Left
+            ? HorizontalAlignment.Stretch
             : HorizontalAlignment.Center;
         AddDocumentButton.Margin = _showFullDocumentNames
-            ? new Thickness(10, 0, 0, 7)
-            : new Thickness(7, 0, 7, 7);
+            ? new Thickness(10, 0, 10, 10)
+            : new Thickness(7, 0, 7, 10);
+        AddDocumentButton.Content = _showFullDocumentNames ? "＋  Документ" : "＋";
+        AddDocumentButton.Width = _showFullDocumentNames ? double.NaN : 32;
 
         DocumentNameModeButton.ToolTip = _showFullDocumentNames
             ? "Полная форма. Нажмите, чтобы показать краткие названия"

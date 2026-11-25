@@ -91,9 +91,10 @@
     </Style>
 
     <Style x:Key="HeaderButtonStyle" TargetType="Button">
-      <Setter Property="Foreground" Value="#EEF3FA" />
-      <Setter Property="Background" Value="#1EFFFFFF" />
-      <Setter Property="BorderBrush" Value="#29FFFFFF" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Foreground" Value="#F2F3F5" />
+      <Setter Property="Background" Value="#FF313338" />
+      <Setter Property="BorderBrush" Value="#FF3F4147" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Padding" Value="9,6" />
       <Setter Property="Margin" Value="0,0,7,0" />
@@ -113,11 +114,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="ButtonBorder" Property="Background" Value="#36FFFFFF" />
-                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#50FFFFFF" />
+                <Setter TargetName="ButtonBorder" Property="Background" Value="#FF3F4147" />
+                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FF4A4D55" />
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="ButtonBorder" Property="Background" Value="#26FFFFFF" />
+                <Setter TargetName="ButtonBorder" Property="Background" Value="#FF232428" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.55" />
@@ -131,8 +132,8 @@
     <Style x:Key="WorkspaceActionButtonStyle"
            TargetType="Button"
            BasedOn="{StaticResource HeaderButtonStyle}">
-      <Setter Property="Background" Value="#354C66A8" />
-      <Setter Property="BorderBrush" Value="#557293E4" />
+      <Setter Property="Background" Value="#FF383A40" />
+      <Setter Property="BorderBrush" Value="#FF4A4D55" />
       <Setter Property="Foreground" Value="#F3F6FB" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="FontSize" Value="11" />
@@ -143,27 +144,27 @@
     <Style x:Key="DangerButtonStyle"
            TargetType="Button"
            BasedOn="{StaticResource WorkspaceActionButtonStyle}">
-      <Setter Property="Background" Value="#593C3038" />
-      <Setter Property="BorderBrush" Value="#796D5967" />
-      <Setter Property="Foreground" Value="#FFE1E6EF" />
+      <Setter Property="Background" Value="#FF4A272D" />
+      <Setter Property="BorderBrush" Value="#FF7A3D47" />
+      <Setter Property="Foreground" Value="#FFFFD7DC" />
       <Setter Property="Margin" Value="0,0,6,0" />
     </Style>
 
     <Style x:Key="EditorTextBoxStyle" TargetType="TextBox">
-      <Setter Property="Background" Value="#44141B26" />
-      <Setter Property="Foreground" Value="#E7EDF6" />
-      <Setter Property="BorderBrush" Value="#405064" />
+      <Setter Property="Background" Value="#FF1E1F22" />
+      <Setter Property="Foreground" Value="#F2F3F5" />
+      <Setter Property="BorderBrush" Value="#FF3F4147" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Padding" Value="7,6" />
-      <Setter Property="CaretBrush" Value="#F3F6FB" />
+      <Setter Property="CaretBrush" Value="#F2F3F5" />
       <Setter Property="SelectionBrush" Value="#667895E8" />
       <Setter Property="FontSize" Value="12" />
     </Style>
 
     <Style x:Key="EditorComboBoxStyle" TargetType="ComboBox">
-      <Setter Property="Background" Value="#44141B26" />
-      <Setter Property="Foreground" Value="#E7EDF6" />
-      <Setter Property="BorderBrush" Value="#405064" />
+      <Setter Property="Background" Value="#FF1E1F22" />
+      <Setter Property="Foreground" Value="#F2F3F5" />
+      <Setter Property="BorderBrush" Value="#FF3F4147" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Padding" Value="6,4" />
       <Setter Property="Height" Value="32" />
@@ -210,8 +211,8 @@
                      PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
                      IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}"
                      StaysOpen="False">
-                <Border Background="#242D3A"
-                        BorderBrush="#52647C"
+                <Border Background="#FF2B2D31"
+                        BorderBrush="#FF3F4147"
                         BorderThickness="1"
                         CornerRadius="6"
                         MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
@@ -225,7 +226,7 @@
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter TargetName="ComboBorder" Property="BorderBrush" Value="#7895FF" />
+                <Setter TargetName="ComboBorder" Property="BorderBrush" Value="#FF5865F2" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="ComboBorder" Property="Opacity" Value="0.55" />
@@ -277,6 +278,7 @@
     </Style>
 
     <Style x:Key="StarRatingButtonStyle" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
