@@ -214,7 +214,7 @@
                 <Border Background="#FF2B2D31"
                         BorderBrush="#FF3F4147"
                         BorderThickness="1"
-                        CornerRadius="6"
+                        CornerRadius="7"
                         MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
                   <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}"
                                 CanContentScroll="True"
@@ -238,9 +238,9 @@
       <Setter Property="ItemContainerStyle">
         <Setter.Value>
           <Style TargetType="ComboBoxItem">
-            <Setter Property="Background" Value="#242D3A" />
-            <Setter Property="Foreground" Value="#E7EDF6" />
-            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#DBDEE1" />
+            <Setter Property="Padding" Value="8,5" />
             <Setter Property="Template">
               <Setter.Value>
                 <ControlTemplate TargetType="ComboBoxItem">
@@ -255,10 +255,10 @@
                   </Border>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsHighlighted" Value="True">
-                      <Setter TargetName="ItemBorder" Property="Background" Value="#465E86" />
+                      <Setter TargetName="ItemBorder" Property="Background" Value="#FF3F4147" />
                     </Trigger>
                     <Trigger Property="IsSelected" Value="True">
-                      <Setter TargetName="ItemBorder" Property="Background" Value="#3B5278" />
+                      <Setter TargetName="ItemBorder" Property="Background" Value="#FF5865F2" />
                     </Trigger>
                     <Trigger Property="IsEnabled" Value="False">
                       <Setter TargetName="ItemBorder" Property="Opacity" Value="0.55" />
@@ -273,6 +273,67 @@
               </Trigger>
             </Style.Triggers>
           </Style>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="ArticleTypeCheckBoxStyle" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#DBDEE1" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="OptionBorder"
+                    Background="Transparent"
+                    CornerRadius="4"
+                    Padding="5,4">
+              <Grid SnapsToDevicePixels="True">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="16" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="CheckBoxBorder"
+                        Width="16"
+                        Height="16"
+                        Background="#FF1E1F22"
+                        BorderBrush="#FF4A4D55"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        VerticalAlignment="Center">
+                  <Path x:Name="CheckMark"
+                        Data="M 2 8 L 6 12 L 14 3"
+                        Stroke="#FFFFFFFF"
+                        StrokeThickness="2"
+                        StrokeStartLineCap="Round"
+                        StrokeEndLineCap="Round"
+                        Visibility="Collapsed" />
+                </Border>
+                <ContentPresenter Grid.Column="1"
+                                  Margin="9,0,0,0"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  ContentStringFormat="{TemplateBinding ContentStringFormat}"
+                                  RecognizesAccessKey="True"
+                                  VerticalAlignment="Center"
+                                  TextElement.Foreground="{TemplateBinding Foreground}" />
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="OptionBorder" Property="Background" Value="#FF383A40" />
+                <Setter TargetName="CheckBoxBorder" Property="BorderBrush" Value="#FF5865F2" />
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="CheckBoxBorder" Property="Background" Value="#FF5865F2" />
+                <Setter TargetName="CheckBoxBorder" Property="BorderBrush" Value="#FF5865F2" />
+                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.55" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>

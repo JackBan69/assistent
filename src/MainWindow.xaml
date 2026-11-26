@@ -1442,7 +1442,7 @@
                           <ToggleButton.Template>
                             <ControlTemplate TargetType="ToggleButton">
                               <Border x:Name="TypeButtonBorder"
-                                      Background="#44141B26"
+                                      Background="#FF1E1F22"
                                       BorderBrush="#FF3F4147"
                                       BorderThickness="1"
                                       CornerRadius="6"
@@ -1459,10 +1459,11 @@
                               </Border>
                               <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                  <Setter TargetName="TypeButtonBorder" Property="BorderBrush" Value="#71839A" />
+                                  <Setter TargetName="TypeButtonBorder" Property="Background" Value="#FF232428" />
+                                  <Setter TargetName="TypeButtonBorder" Property="BorderBrush" Value="#FF5865F2" />
                                 </Trigger>
                                 <Trigger Property="IsChecked" Value="True">
-                                  <Setter TargetName="TypeButtonBorder" Property="BorderBrush" Value="#71839A" />
+                                  <Setter TargetName="TypeButtonBorder" Property="BorderBrush" Value="#FF5865F2" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                   <Setter TargetName="TypeButtonBorder" Property="Opacity" Value="0.58" />
@@ -1478,35 +1479,35 @@
                                StaysOpen="False"
                                AllowsTransparency="True"
                                PopupAnimation="Fade">
-                          <Border Background="#1E2734"
-                                  BorderBrush="#526176"
+                          <Border Background="#FF2B2D31"
+                                  BorderBrush="#FF3F4147"
                                   BorderThickness="1"
-                                  CornerRadius="6"
-                                  Padding="10"
+                                  CornerRadius="7"
+                                  Padding="6"
                                   MinWidth="170">
                             <StackPanel>
                               <CheckBox x:Name="RegionalArticleTypeCheckBox"
                                         Content="Региональная"
-                                        Foreground="#E7EDF6"
-                                        Margin="0,2"
+                                        Style="{StaticResource ArticleTypeCheckBoxStyle}"
+                                        Margin="6,5"
                                         Checked="ArticleTypeCheckBox_Changed"
                                         Unchecked="ArticleTypeCheckBox_Changed" />
                               <CheckBox x:Name="FederalArticleTypeCheckBox"
                                         Content="Федеральная"
-                                        Foreground="#E7EDF6"
-                                        Margin="0,2"
+                                        Style="{StaticResource ArticleTypeCheckBoxStyle}"
+                                        Margin="6,5"
                                         Checked="ArticleTypeCheckBox_Changed"
                                         Unchecked="ArticleTypeCheckBox_Changed" />
                               <CheckBox x:Name="FinancialArticleTypeCheckBox"
                                         Content="Финансовая"
-                                        Foreground="#E7EDF6"
-                                        Margin="0,2"
+                                        Style="{StaticResource ArticleTypeCheckBoxStyle}"
+                                        Margin="6,5"
                                         Checked="ArticleTypeCheckBox_Changed"
                                         Unchecked="ArticleTypeCheckBox_Changed" />
                               <CheckBox x:Name="MilitaryArticleTypeCheckBox"
                                         Content="Военная"
-                                        Foreground="#E7EDF6"
-                                        Margin="0,2"
+                                        Style="{StaticResource ArticleTypeCheckBoxStyle}"
+                                        Margin="6,5"
                                         Checked="ArticleTypeCheckBox_Changed"
                                         Unchecked="ArticleTypeCheckBox_Changed" />
                             </StackPanel>

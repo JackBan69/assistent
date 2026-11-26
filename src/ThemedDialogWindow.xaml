@@ -13,10 +13,10 @@
         Background="Transparent"
         ShowInTaskbar="False"
         PreviewKeyDown="Window_PreviewKeyDown">
-  <Border Background="#E61B222D"
-          BorderBrush="#667E91A8"
+  <Border Background="#FF2B2D31"
+          BorderBrush="#FF3F4147"
           BorderThickness="1"
-          CornerRadius="12">
+          CornerRadius="10">
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
@@ -25,15 +25,10 @@
       </Grid.RowDefinitions>
 
       <Border Grid.Row="0"
-              BorderBrush="#20FFFFFF"
+              Background="#FF313338"
+              BorderBrush="#FF3F4147"
               BorderThickness="0,0,0,1"
-              CornerRadius="11,11,0,0">
-        <Border.Background>
-          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#F22B3749" Offset="0" />
-            <GradientStop Color="#E61E2937" Offset="1" />
-          </LinearGradientBrush>
-        </Border.Background>
+              CornerRadius="9,9,0,0">
         <Grid Margin="14,10,10,10">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -80,7 +75,7 @@
                     HorizontalScrollBarVisibility="Disabled"
                     Margin="17,16,17,12">
         <TextBlock x:Name="DialogMessageText"
-                   Foreground="#DDE5EF"
+                   Foreground="#DBDEE1"
                    FontSize="12"
                    TextWrapping="Wrap"
                    LineHeight="18" />
