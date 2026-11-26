@@ -25,6 +25,7 @@
 - `src/QuickCopyArticleOption.cs` — статья в списке настройки конкретной кнопки.
 - `src/QuickCopyButton.cs` — кнопка копирования с выбранным набором статей.
 - `src/AppSettings.cs` — настройки окна и режима.
+- `src/Assets/assistent.svg` и `src/Assets/assistent.ico` — исходный рисунок и иконка приложения для Windows.
 - `src/ThemedDialogWindow.xaml` и `src/ThemedDialogWindow.xaml.cs` — модальные сообщения и подтверждения в общей тёмной теме приложения.
 - `src/App.xaml` и `src/App.xaml.cs` — стили и запуск WPF-приложения.
 - `src/Assistent.csproj` — файл проекта WPF-приложения.
