@@ -627,7 +627,8 @@
                            Foreground="#8696A9"
                            FontSize="12"
                            Margin="3,0,8,0" />
-                <TextBlock Grid.Column="1"
+                <TextBlock x:Name="ArticleTypeColumnHeader"
+                           Grid.Column="1"
                            Text="ТИП"
                            Foreground="#8696A9"
                            FontSize="12"

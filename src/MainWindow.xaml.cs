@@ -1370,6 +1370,18 @@ public partial class MainWindow : Window
         }
 
         UpdateEmptyTreeState();
+        UpdateArticleTypeColumnVisibility();
+    }
+
+    private void UpdateArticleTypeColumnVisibility()
+    {
+        var hasArticleTypes = _showAllDocumentsInArticleTree
+            ? _articleTreeDocumentsView?.Cast<ArticleNode>().Any(document => document.UsesArticleType) == true
+            : _selectedDocument?.UsesArticleType == true;
+
+        ArticleTypeColumnHeader.Visibility = hasArticleTypes
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void SelectDocumentListItem(ArticleNode? document)
@@ -1519,6 +1531,7 @@ public partial class MainWindow : Window
         }
 
         UpdateEmptyTreeState();
+        UpdateArticleTypeColumnVisibility();
         if (_selectedNode is not null &&
             IsTreeNodeVisible(_selectedNode, filterGroups, MatchesCached, HasMatchingCached))
         {
@@ -1899,6 +1912,7 @@ public partial class MainWindow : Window
                 }
 
             }
+            UpdateArticleTypeColumnVisibility();
             UpdateViewNode(_selectedNode);
             _isDirty = false;
             SaveButton.IsEnabled = false;
