@@ -616,6 +616,13 @@ public partial class MainWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
         ViewMetadataPanel.Visibility = isArticle ? Visibility.Visible : Visibility.Collapsed;
+        var isSubarticle = node?.ParentArticleId is not null;
+        ViewArticleNumberIcon.Visibility = isArticle && !isSubarticle
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        ViewSubarticleNumberIcon.Visibility = isArticle && isSubarticle
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         ViewMetadataPanel.Margin = isArticle ? new Thickness(0) : new Thickness(0, 10, 0, 0);
 
         var hasType = isArticle && node!.UsesArticleType && !string.IsNullOrWhiteSpace(node.ArticleType);

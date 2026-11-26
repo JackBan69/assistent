@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace Assistent;
 
@@ -359,7 +361,8 @@ public sealed class ArticleNode : INotifyPropertyChanged
 
     public bool HasTreeArrest => UsesPenalties && !string.IsNullOrWhiteSpace(Arrest);
 
-    public string TreeArrestText => Arrest.Trim();
+    public string TreeArrestText => LimitTreeText(Arrest, maxCharacters: 11, ignoreWhitespace: false)
+        .PadRight(6, '\u00A0');
 
     public string Fine
     {
@@ -376,7 +379,54 @@ public sealed class ArticleNode : INotifyPropertyChanged
 
     public bool HasTreeFine => UsesPenalties && !string.IsNullOrWhiteSpace(Fine);
 
-    public string TreeFineText => Fine.Trim();
+    public string TreeFineText => LimitTreeText(Fine, maxCharacters: 23, ignoreWhitespace: false);
+
+    private static string LimitTreeText(string value, int maxCharacters, bool ignoreWhitespace)
+    {
+        var text = value.Trim();
+        var enumerator = StringInfo.GetTextElementEnumerator(text);
+        var characterCount = 0;
+
+        while (enumerator.MoveNext())
+        {
+            var element = enumerator.GetTextElement();
+            if (ignoreWhitespace && string.IsNullOrWhiteSpace(element))
+            {
+                continue;
+            }
+
+            characterCount++;
+        }
+
+        if (characterCount <= maxCharacters)
+        {
+            return text;
+        }
+
+        var result = new StringBuilder();
+        enumerator = StringInfo.GetTextElementEnumerator(text);
+        var includedCharacters = 0;
+
+        while (enumerator.MoveNext())
+        {
+            var element = enumerator.GetTextElement();
+            if (ignoreWhitespace && string.IsNullOrWhiteSpace(element))
+            {
+                result.Append(element);
+                continue;
+            }
+
+            if (includedCharacters >= maxCharacters - 1)
+            {
+                break;
+            }
+
+            result.Append(element);
+            includedCharacters++;
+        }
+
+        return $"{result.ToString().TrimEnd()}…";
+    }
 
     public bool WeaponLicenseConfiscated
     {
