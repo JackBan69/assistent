@@ -112,7 +112,7 @@
                       <TextBlock x:Name="ViewModeText"
                                  Text="Просмотр"
                                  Foreground="#FFFFFFFF"
-                                 FontSize="10"
+                                 FontSize="12"
                                  FontWeight="SemiBold"
                                  HorizontalAlignment="Center"
                                  VerticalAlignment="Center" />
@@ -120,7 +120,7 @@
                                  Grid.Column="1"
                                  Text="Правка"
                                  Foreground="#FFB5BAC1"
-                                 FontSize="10"
+                                 FontSize="12"
                                  HorizontalAlignment="Center"
                                  VerticalAlignment="Center" />
                     </Grid>
@@ -162,7 +162,7 @@
                   Style="{StaticResource HeaderButtonStyle}"
                   Content="&#xE922;"
                   FontFamily="Segoe MDL2 Assets"
-                  FontSize="10"
+                  FontSize="12"
                   Width="30"
                   Height="30"
                   Padding="0"
@@ -179,7 +179,7 @@
                   Height="30"
                   Padding="0"
                   Margin="0"
-                  FontSize="10"
+                  FontSize="12"
                   ToolTip="Закрыть (Ctrl+Alt+Q)"
                   Click="CloseButton_Click" />
         </Grid>
@@ -362,7 +362,7 @@
                         Click="DocumentNameModeButton_Click">
                   <TextBlock Text="&#xE700;"
                              FontFamily="Segoe MDL2 Assets"
-                             FontSize="12"
+                             FontSize="14"
                              Width="18"
                              Margin="6,0,6,0"
                              TextAlignment="Center" />
@@ -385,7 +385,7 @@
                                  ToolTip="{Binding Name}"
                                  AutomationProperties.Name="{Binding Name}"
                                  Foreground="#E7EDF6"
-                                 FontSize="12"
+                                 FontSize="14"
                                  Width="18"
                                  HorizontalAlignment="Stretch"
                                  TextAlignment="Left"
@@ -406,7 +406,7 @@
                                    ToolTip="{Binding Name}"
                                    AutomationProperties.Name="{Binding Name}"
                                    Foreground="#E7EDF6"
-                                   FontSize="12"
+                                   FontSize="14"
                                    HorizontalAlignment="Stretch"
                                    TextAlignment="Left"
                                    TextWrapping="Wrap" />
@@ -462,7 +462,7 @@
                 <TextBlock x:Name="EmptyDocumentsText"
                            Text="Документов пока нет&#x0a;Добавьте первый документ кнопкой ниже"
                            Foreground="#8696A9"
-                           FontSize="11"
+                           FontSize="13"
                            TextAlignment="Center"
                            TextWrapping="Wrap"
                            HorizontalAlignment="Center"
@@ -517,7 +517,7 @@
                            Grid.Column="0"
                            Margin="31,0,0,0"
                            Foreground="#8291A5"
-                           FontSize="11"
+                           FontSize="13"
                            VerticalAlignment="Center"
                            IsHitTestVisible="False">
                   <TextBlock.Style>
@@ -535,7 +535,7 @@
                            Text="&#xE721;"
                            FontFamily="Segoe MDL2 Assets"
                            Foreground="#949BA4"
-                           FontSize="12"
+                           FontSize="14"
                            Margin="10,0,0,0"
                            HorizontalAlignment="Left"
                            VerticalAlignment="Center"
@@ -609,23 +609,23 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="СТАТЬЯ"
                            Foreground="#8696A9"
-                           FontSize="10"
+                           FontSize="12"
                            Margin="3,0,8,0" />
                 <TextBlock Grid.Column="1"
                            Text="ТИП"
                            Foreground="#8696A9"
-                           FontSize="10"
+                           FontSize="12"
                            Margin="3,0,8,0" />
                 <TextBlock Grid.Column="2"
                            Text="НАЗВАНИЕ"
                            Foreground="#8696A9"
-                           FontSize="10"
+                           FontSize="12"
                            Margin="3,0,8,0" />
                 <TextBlock Grid.Column="3"
                            Grid.ColumnSpan="3"
                            Text="СВЕДЕНИЯ"
                            Foreground="#8696A9"
-                           FontSize="10"
+                           FontSize="12"
                            Margin="3,0,0,0" />
               </Grid>
 
@@ -654,12 +654,12 @@
                         <TextBlock x:Name="DocumentTitleText"
                                    Text="{Binding Name}"
                                    Foreground="#E7EDF6"
-                                   FontSize="12"
+                                   FontSize="14"
                                    VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" />
                       </Border>
                     <Grid x:Name="ArticleInfoGrid"
-                          Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type TreeView}}, Converter={StaticResource TreeContentWidthConverter}, ConverterParameter=50}"
+                          Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type TreeView}}, Converter={StaticResource TreeContentWidthConverter}, ConverterParameter=32}"
                           VerticalAlignment="Center">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" SharedSizeGroup="ArticleMainColumn" />
@@ -671,13 +671,14 @@
                         <ColumnDefinition Width="30" />
                       </Grid.ColumnDefinitions>
                       <Button Grid.Column="0"
+                              x:Name="ArticleCopyButton"
                               Content="{Binding TreeCopyLabel}"
                               Style="{StaticResource WorkspaceActionButtonStyle}"
                               Background="#FF383A40"
                               BorderBrush="#FF4A4D55"
-                              FontSize="10"
+                              FontSize="12"
                               Padding="4,0"
-                              Margin="3,0,5,0"
+                              Margin="21,0,5,0"
                               Height="20"
                               MaxWidth="155"
                               ToolTip="{Binding TreeCopyLabel}"
@@ -695,6 +696,7 @@
                       <ItemsControl Grid.Column="1"
                                     x:Name="ArticleTypeBadges"
                                     ItemsSource="{Binding ArticleTypes}"
+                                    ItemTemplate="{StaticResource ArticleTypeBadgeTemplate}"
                                     Margin="3,0,8,0"
                                     VerticalAlignment="Center">
                           <ItemsControl.ItemsPanel>
@@ -702,20 +704,6 @@
                               <StackPanel Orientation="Horizontal" />
                             </ItemsPanelTemplate>
                           </ItemsControl.ItemsPanel>
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                              <Border Background="#FF383A40"
-                                      BorderBrush="#FF4A4D55"
-                                      BorderThickness="1"
-                                      CornerRadius="5"
-                                      Padding="3,1"
-                                      Margin="0,0,3,0">
-                                <TextBlock Text="{Binding}"
-                                           Foreground="#B8C8D9"
-                                           FontSize="10" />
-                              </Border>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
                           <ItemsControl.Style>
                             <Style TargetType="ItemsControl">
                               <Style.Triggers>
@@ -735,7 +723,7 @@
                       <TextBlock Grid.Column="2"
                                  Text="{Binding ArticleShortTitle}"
                                  Foreground="#D3DCE8"
-                                 FontSize="10"
+                                 FontSize="12"
                                  Margin="3,0,8,0"
                                  HorizontalAlignment="Stretch"
                                  VerticalAlignment="Center"
@@ -750,7 +738,7 @@
                             <StackPanel MaxWidth="400">
                               <TextBlock Text="Сведения"
                                          Foreground="#AEBBCD"
-                                         FontSize="10"
+                                         FontSize="12"
                                          FontWeight="SemiBold"
                                          Margin="0,0,0,4" />
                               <TextBlock Text="{Binding Body}"
@@ -766,7 +754,7 @@
                                   VerticalAlignment="Center">
                         <TextBlock Text="{Binding TreeArrestText}"
                                    Foreground="#D1A6A9"
-                                   FontSize="10"
+                                   FontSize="12"
                                    MaxWidth="70"
                                    Margin="0,0,5,0"
                                    VerticalAlignment="Center"
@@ -823,7 +811,7 @@
                       <TextBlock Grid.Column="4"
                                  Text="{Binding TreeFineText}"
                                  Foreground="#D8C18F"
-                                 FontSize="10"
+                                 FontSize="12"
                                  MaxWidth="75"
                                  Margin="3,0,8,0"
                                  VerticalAlignment="Center"
@@ -872,6 +860,9 @@
                     </Grid>
                     </Grid>
                     <HierarchicalDataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding ParentArticleId}" Value="{x:Null}">
+                        <Setter TargetName="ArticleCopyButton" Property="Margin" Value="3,0,5,0" />
+                      </DataTrigger>
                       <DataTrigger Binding="{Binding DocumentId}" Value="{x:Null}">
                         <Setter TargetName="DocumentTitleContainer" Property="Visibility" Value="Visible" />
                         <Setter TargetName="ArticleInfoGrid" Property="Visibility" Value="Collapsed" />
@@ -901,14 +892,14 @@
                               <Grid>
                                 <Grid.ColumnDefinitions>
                                   <ColumnDefinition Width="20" />
-                                  <ColumnDefinition Width="18" />
                                   <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock x:Name="SubarticleMarker"
-                                           Grid.Column="1"
-                                           Text="↳"
+                                           Grid.Column="0"
+                                           Text="└"
+                                           FontFamily="Segoe UI Symbol"
                                            Foreground="#8795A9"
-                                           FontSize="10"
+                                           FontSize="12"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            ToolTip="Подстатья" />
@@ -946,7 +937,7 @@
                                   </ToggleButton.Template>
                                 </ToggleButton>
                                 <ContentPresenter x:Name="HeaderPresenter"
-                                                  Grid.Column="2"
+                                                  Grid.Column="1"
                                                   ContentSource="Header"
                                                   HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -967,7 +958,7 @@
                             </DataTrigger>
                             <DataTrigger Binding="{Binding DocumentId}" Value="{x:Null}">
                               <Setter TargetName="HeaderPresenter" Property="Grid.Column" Value="1" />
-                              <Setter TargetName="HeaderPresenter" Property="Grid.ColumnSpan" Value="2" />
+                              <Setter TargetName="HeaderPresenter" Property="Grid.ColumnSpan" Value="1" />
                             </DataTrigger>
                             <Trigger Property="IsExpanded" Value="True">
                               <Setter TargetName="ItemsHost" Property="Visibility" Value="Visible" />
@@ -992,7 +983,7 @@
                          Grid.Row="2"
                          Text="Выберите документ слева, чтобы увидеть его статьи"
                          Foreground="#8696A9"
-                         FontSize="11"
+                         FontSize="13"
                          TextAlignment="Center"
                          TextWrapping="Wrap"
                          HorizontalAlignment="Center"
@@ -1019,7 +1010,7 @@
                     <Setter Property="Padding" Value="0" />
                     <Setter Property="CaretBrush" Value="Transparent" />
                     <Setter Property="SelectionBrush" Value="#667895E8" />
-                    <Setter Property="FontSize" Value="12" />
+                    <Setter Property="FontSize" Value="14" />
                     <Setter Property="TextWrapping" Value="Wrap" />
                     <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
                     <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
@@ -1068,6 +1059,7 @@
                                  VerticalAlignment="Center" />
                       <ItemsControl x:Name="ViewArticleTypeBadges"
                                     Margin="7,0,0,0"
+                                    ItemTemplate="{StaticResource ArticleTypeBadgeTemplate}"
                                     VerticalAlignment="Center"
                                     Visibility="Collapsed">
                         <ItemsControl.ItemsPanel>
@@ -1075,20 +1067,6 @@
                             <StackPanel Orientation="Horizontal" />
                           </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <Border Background="#FF303137"
-                                    BorderBrush="#FF3F4147"
-                                    BorderThickness="1"
-                                    CornerRadius="6"
-                                    Padding="6,3"
-                                    Margin="0,0,4,0">
-                              <TextBlock Text="{Binding}"
-                                         Foreground="#B8C8D9"
-                                         FontSize="10" />
-                            </Border>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
                       </ItemsControl>
                     </StackPanel>
                   </Border>
@@ -1101,7 +1079,7 @@
                     <TextBlock x:Name="ViewEmptyHint"
                                Text="Выберите документ слева или статью в средней области, чтобы просмотреть содержимое."
                                Foreground="#8795A9"
-                               FontSize="12"
+                               FontSize="14"
                                TextWrapping="Wrap"
                                Visibility="Visible" />
                     <StackPanel x:Name="ViewContentPanel" Visibility="Collapsed">
@@ -1114,7 +1092,7 @@
                         <StackPanel>
                           <TextBlock Text="Содержимое"
                                      Foreground="#B8C3D1"
-                                     FontSize="10"
+                                     FontSize="12"
                                      Margin="0,0,0,4" />
                           <TextBox x:Name="ViewContentText"
                                    Style="{StaticResource SelectableViewTextBoxStyle}" />
@@ -1131,7 +1109,7 @@
                         <StackPanel>
                           <TextBlock Text="Изъятые лицензии"
                                      Foreground="#B8C3D1"
-                                     FontSize="10"
+                                     FontSize="12"
                                      Margin="0,0,0,5" />
                           <WrapPanel>
                             <Border x:Name="ViewWeaponLicenseIcon"
@@ -1212,18 +1190,18 @@
                             <TextBlock Text="Арест"
                                        x:Name="ViewArrestLabel"
                                        Foreground="#B8C3D1"
-                                       FontSize="10"
+                                       FontSize="12"
                                        VerticalAlignment="Center" />
                             <StackPanel x:Name="ViewStarsDisplay"
                                         Orientation="Horizontal"
                                         Margin="7,0,0,0"
                                         VerticalAlignment="Center"
                                         Visibility="Collapsed">
-                              <TextBlock x:Name="ViewStar1" Text="☆" FontFamily="Segoe UI Symbol" FontSize="9.5" Foreground="#8795A9" />
-                              <TextBlock x:Name="ViewStar2" Text="☆" FontFamily="Segoe UI Symbol" FontSize="9.5" Foreground="#8795A9" />
-                              <TextBlock x:Name="ViewStar3" Text="☆" FontFamily="Segoe UI Symbol" FontSize="9.5" Foreground="#8795A9" />
-                              <TextBlock x:Name="ViewStar4" Text="☆" FontFamily="Segoe UI Symbol" FontSize="9.5" Foreground="#8795A9" />
-                              <TextBlock x:Name="ViewStar5" Text="☆" FontFamily="Segoe UI Symbol" FontSize="9.5" Foreground="#8795A9" />
+                              <TextBlock x:Name="ViewStar1" Text="☆" FontFamily="Segoe UI Symbol" FontSize="11.5" Foreground="#8795A9" />
+                              <TextBlock x:Name="ViewStar2" Text="☆" FontFamily="Segoe UI Symbol" FontSize="11.5" Foreground="#8795A9" />
+                              <TextBlock x:Name="ViewStar3" Text="☆" FontFamily="Segoe UI Symbol" FontSize="11.5" Foreground="#8795A9" />
+                              <TextBlock x:Name="ViewStar4" Text="☆" FontFamily="Segoe UI Symbol" FontSize="11.5" Foreground="#8795A9" />
+                              <TextBlock x:Name="ViewStar5" Text="☆" FontFamily="Segoe UI Symbol" FontSize="11.5" Foreground="#8795A9" />
                             </StackPanel>
                           </StackPanel>
                           <TextBox x:Name="ViewArrestText"
@@ -1241,7 +1219,7 @@
                         <StackPanel>
                           <TextBlock Text="Штраф"
                                      Foreground="#B8C3D1"
-                                     FontSize="10"
+                                     FontSize="12"
                                      Margin="0,0,0,4" />
                           <TextBox x:Name="ViewFineText"
                                    Style="{StaticResource SelectableViewTextBoxStyle}" />
@@ -1269,7 +1247,7 @@
                 <TextBlock x:Name="EditorHintText"
                            Text="Выберите документ или статью в списке"
                            Foreground="#9BA9BC"
-                           FontSize="10"
+                           FontSize="12"
                            TextWrapping="Wrap"
                            Margin="0,3,0,0" />
               </StackPanel>
@@ -1294,7 +1272,7 @@
                   <TextBlock Grid.Row="0"
                              Text="Название документа"
                              Foreground="#B8C3D1"
-                             FontSize="10"
+                             FontSize="12"
                              Margin="0,0,0,3" />
                   <TextBox x:Name="NameTextBox"
                            Grid.Row="1"
@@ -1304,7 +1282,7 @@
                   <TextBlock Grid.Row="2"
                              Text="Сокращённое название (необязательно)"
                              Foreground="#B8C3D1"
-                             FontSize="10"
+                             FontSize="12"
                              Margin="0,9,0,3" />
                   <TextBox x:Name="ShortNameTextBox"
                            Grid.Row="3"
@@ -1314,7 +1292,7 @@
                   <TextBlock Grid.Row="4"
                              Text="Ссылка на документ (необязательно)"
                              Foreground="#B8C3D1"
-                             FontSize="10"
+                             FontSize="12"
                              Margin="0,9,0,3" />
                   <TextBox x:Name="DocumentLinkTextBox"
                            Grid.Row="5"
@@ -1326,7 +1304,7 @@
                             Grid.Row="6"
                             Content="Использовать тип статьи"
                             Foreground="#E7EDF6"
-                            FontSize="11"
+                            FontSize="13"
                             Margin="0,9,0,0"
                             IsEnabled="False"
                             ToolTip="Показывать выбор типа в редакторе и тип у статей этого документа"
@@ -1336,7 +1314,7 @@
                             Grid.Row="7"
                             Content="Использовать наказания"
                             Foreground="#E7EDF6"
-                            FontSize="11"
+                            FontSize="13"
                             Margin="0,9,0,0"
                             IsEnabled="False"
                             ToolTip="Показывать поля ареста и штрафа у статей этого документа"
@@ -1346,7 +1324,7 @@
                             Grid.Row="8"
                             Content="Показывать звёзды"
                             Foreground="#E7EDF6"
-                            FontSize="11"
+                            FontSize="13"
                             Margin="0,9,0,0"
                             IsEnabled="False"
                             ToolTip="Показывать звёзды у статей этого документа и разрешить их изменение"
@@ -1357,35 +1335,35 @@
                               Margin="0,9,0,0">
                     <TextBlock Text="Показывать виды изъятий лицензий"
                                Foreground="#B8C3D1"
-                               FontSize="10"
+                               FontSize="12"
                                Margin="0,0,0,3" />
                     <CheckBox x:Name="UsesWeaponLicenseCheckBox"
-                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Foreground="#E7EDF6" FontSize="12.5" IsEnabled="False"
                               Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
                       <TextBlock Text="Лицензия на оружие" TextWrapping="Wrap" />
                     </CheckBox>
                     <CheckBox x:Name="UsesDriverLicenseCheckBox"
-                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Foreground="#E7EDF6" FontSize="12.5" IsEnabled="False"
                               Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
                       <TextBlock Text="Водительские права" TextWrapping="Wrap" />
                     </CheckBox>
                     <CheckBox x:Name="UsesHuntingLicenseCheckBox"
-                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Foreground="#E7EDF6" FontSize="12.5" IsEnabled="False"
                               Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
                       <TextBlock Text="Лицензия на охоту" TextWrapping="Wrap" />
                     </CheckBox>
                     <CheckBox x:Name="UsesWaterTransportLicenseCheckBox"
-                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Foreground="#E7EDF6" FontSize="12.5" IsEnabled="False"
                               Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
                       <TextBlock Text="Лицензия на Водный транспорт" TextWrapping="Wrap" />
                     </CheckBox>
                     <CheckBox x:Name="UsesAirTransportLicenseCheckBox"
-                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Foreground="#E7EDF6" FontSize="12.5" IsEnabled="False"
                               Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
                       <TextBlock Text="Лицензия на воздушный транспорт" TextWrapping="Wrap" />
                     </CheckBox>
                     <CheckBox x:Name="UsesAttorneyLicenseCheckBox"
-                              Foreground="#E7EDF6" FontSize="10.5" IsEnabled="False"
+                              Foreground="#E7EDF6" FontSize="12.5" IsEnabled="False"
                               Checked="UsesLicenseTypeCheckBox_Changed" Unchecked="UsesLicenseTypeCheckBox_Changed">
                       <TextBlock Text="Лицензия адвоката" TextWrapping="Wrap" />
                     </CheckBox>
@@ -1412,7 +1390,7 @@
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="Номер статьи"
                                  Foreground="#B8C3D1"
-                                 FontSize="10"
+                                 FontSize="12"
                                  Margin="0,0,0,3" />
                       <TextBox x:Name="ArticleNumberTextBox"
                                Grid.Row="1"
@@ -1423,7 +1401,7 @@
                                  Grid.Column="2"
                                  Text="Тип статьи"
                                  Foreground="#B8C3D1"
-                                 FontSize="10"
+                                 FontSize="12"
                                  Margin="0,0,0,3" />
                       <Grid Grid.Row="1" Grid.Column="2">
                         <ToggleButton x:Name="ArticleTypeToggleButton"
@@ -1433,11 +1411,23 @@
                                       HorizontalContentAlignment="Stretch"
                                       VerticalContentAlignment="Center">
                           <ToggleButton.Content>
-                            <TextBlock x:Name="ArticleTypeSummaryText"
-                                       Text="Не указан"
-                                       Foreground="#E7EDF6"
-                                       FontSize="12"
-                                       TextTrimming="CharacterEllipsis" />
+                            <Grid>
+                              <TextBlock x:Name="ArticleTypeSummaryText"
+                                         Text="Не указан"
+                                         Foreground="#E7EDF6"
+                                         FontSize="14"
+                                         TextTrimming="CharacterEllipsis" />
+                              <ItemsControl x:Name="ArticleTypeSummaryBadges"
+                                            Visibility="Collapsed"
+                                            VerticalAlignment="Center"
+                                            ItemTemplate="{StaticResource ArticleTypeBadgeTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                  <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                  </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                              </ItemsControl>
+                            </Grid>
                           </ToggleButton.Content>
                           <ToggleButton.Template>
                             <ControlTemplate TargetType="ToggleButton">
@@ -1488,24 +1478,28 @@
                             <StackPanel>
                               <CheckBox x:Name="RegionalArticleTypeCheckBox"
                                         Content="Региональная"
+                                        Foreground="#AEB9FF"
                                         Style="{StaticResource ArticleTypeCheckBoxStyle}"
                                         Margin="6,5"
                                         Checked="ArticleTypeCheckBox_Changed"
                                         Unchecked="ArticleTypeCheckBox_Changed" />
                               <CheckBox x:Name="FederalArticleTypeCheckBox"
                                         Content="Федеральная"
+                                        Foreground="#C6A5E6"
                                         Style="{StaticResource ArticleTypeCheckBoxStyle}"
                                         Margin="6,5"
                                         Checked="ArticleTypeCheckBox_Changed"
                                         Unchecked="ArticleTypeCheckBox_Changed" />
                               <CheckBox x:Name="FinancialArticleTypeCheckBox"
                                         Content="Финансовая"
+                                        Foreground="#93D7AD"
                                         Style="{StaticResource ArticleTypeCheckBoxStyle}"
                                         Margin="6,5"
                                         Checked="ArticleTypeCheckBox_Changed"
                                         Unchecked="ArticleTypeCheckBox_Changed" />
                               <CheckBox x:Name="MilitaryArticleTypeCheckBox"
                                         Content="Военная"
+                                        Foreground="#F2B884"
                                         Style="{StaticResource ArticleTypeCheckBoxStyle}"
                                         Margin="6,5"
                                         Checked="ArticleTypeCheckBox_Changed"
@@ -1518,7 +1512,7 @@
                                  Grid.Column="4"
                                  Text="Звёзды"
                                  Foreground="#B8C3D1"
-                                 FontSize="10"
+                                 FontSize="12"
                                  Margin="0,0,0,3" />
                       <StackPanel x:Name="StarsPanel"
                                   Grid.Row="1"
@@ -1537,7 +1531,7 @@
 
                     <TextBlock Text="Краткое название статьи (необязательно)"
                                Foreground="#B8C3D1"
-                               FontSize="10"
+                               FontSize="12"
                                Margin="0,6,0,3" />
                     <TextBox x:Name="ArticleShortTitleTextBox"
                              Style="{StaticResource EditorTextBoxStyle}"
@@ -1546,7 +1540,7 @@
 
                     <TextBlock Text="Содержимое статьи"
                                Foreground="#B8C3D1"
-                               FontSize="10"
+                               FontSize="12"
                                Margin="0,9,0,3" />
                     <TextBox x:Name="ArticleBodyTextBox"
                              Style="{StaticResource EditorTextBoxStyle}"
@@ -1561,7 +1555,7 @@
                     <TextBlock x:Name="ArrestLabel"
                                Text="Арест"
                                Foreground="#B8C3D1"
-                               FontSize="10"
+                               FontSize="12"
                                Margin="0,9,0,3" />
                     <TextBox x:Name="ArrestTextBox"
                              Style="{StaticResource EditorTextBoxStyle}"
@@ -1576,7 +1570,7 @@
                     <TextBlock x:Name="FineLabel"
                                Text="Штраф"
                                Foreground="#B8C3D1"
-                               FontSize="10"
+                               FontSize="12"
                                Margin="0,9,0,3" />
                     <TextBox x:Name="FineTextBox"
                              Style="{StaticResource EditorTextBoxStyle}"
@@ -1590,36 +1584,36 @@
                     <StackPanel x:Name="ArticleLicensesEditorPanel">
                       <TextBlock Text="Изъятие лицензий"
                                  Foreground="#B8C3D1"
-                                 FontSize="10"
+                                 FontSize="12"
                                  Margin="0,10,0,4" />
                       <StackPanel>
                       <CheckBox x:Name="WeaponLicenseCheckBox"
-                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                Foreground="#E7EDF6" FontSize="12.5" Margin="0,2"
                                 IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
                         <TextBlock Text="Лицензия на оружие" TextWrapping="Wrap" />
                       </CheckBox>
                       <CheckBox x:Name="DriverLicenseCheckBox"
-                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                Foreground="#E7EDF6" FontSize="12.5" Margin="0,2"
                                 IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
                         <TextBlock Text="Водительские права" TextWrapping="Wrap" />
                       </CheckBox>
                       <CheckBox x:Name="HuntingLicenseCheckBox"
-                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                Foreground="#E7EDF6" FontSize="12.5" Margin="0,2"
                                 IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
                         <TextBlock Text="Лицензия на охоту" TextWrapping="Wrap" />
                       </CheckBox>
                       <CheckBox x:Name="WaterTransportLicenseCheckBox"
-                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                Foreground="#E7EDF6" FontSize="12.5" Margin="0,2"
                                 IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
                         <TextBlock Text="Лицензия на Водный транспорт" TextWrapping="Wrap" />
                       </CheckBox>
                       <CheckBox x:Name="AirTransportLicenseCheckBox"
-                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                Foreground="#E7EDF6" FontSize="12.5" Margin="0,2"
                                 IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
                         <TextBlock Text="Лицензия на воздушный транспорт" TextWrapping="Wrap" />
                       </CheckBox>
                       <CheckBox x:Name="AttorneyLicenseCheckBox"
-                                Foreground="#E7EDF6" FontSize="10.5" Margin="0,2"
+                                Foreground="#E7EDF6" FontSize="12.5" Margin="0,2"
                                 IsEnabled="False" Checked="LicenseCheckBox_Changed" Unchecked="LicenseCheckBox_Changed">
                         <TextBlock Text="Лицензия адвоката" TextWrapping="Wrap" />
                       </CheckBox>
@@ -1627,7 +1621,7 @@
                     </StackPanel>
                     <TextBlock Text="Ссылка на статью (необязательно)"
                                Foreground="#B8C3D1"
-                               FontSize="10"
+                               FontSize="12"
                                Margin="0,9,0,3" />
                     <TextBox x:Name="ArticleLinkTextBox"
                              Style="{StaticResource EditorTextBoxStyle}"
@@ -1646,7 +1640,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="EditorSaveStatusText"
                            Foreground="#88BFAE"
-                           FontSize="10"
+                           FontSize="12"
                            VerticalAlignment="Center" />
                 <Button x:Name="DeleteButton"
                         Grid.Column="1"
@@ -1692,7 +1686,7 @@
                           Width="28"
                           Height="28"
                           Padding="0"
-                          FontSize="10"
+                          FontSize="12"
                           ToolTip="Вернуться к редактору записи"
                           AutomationProperties.Name="Закрыть настройку быстрого копирования"
                           Click="CloseQuickCopyEditorButton_Click" />
@@ -1706,7 +1700,7 @@
                   <TextBlock x:Name="QuickCopySelectedButtonText"
                              Text=""
                              Foreground="#E7EDF6"
-                             FontSize="12"
+                             FontSize="14"
                              FontWeight="SemiBold"
                              VerticalAlignment="Center"
                              TextTrimming="CharacterEllipsis" />
@@ -1767,7 +1761,7 @@
                             <CheckBox Content="{Binding Caption}"
                                       IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                       Foreground="#E7EDF6"
-                                      FontSize="11"
+                                      FontSize="13"
                                       Margin="1,3"
                                       ToolTip="{Binding Caption}" />
                           </DataTemplate>
@@ -1778,7 +1772,7 @@
                   <TextBlock x:Name="QuickCopyEditorHintText"
                              Text="Нажмите кнопку копирования выше, чтобы настроить её состав."
                              Foreground="#8795A9"
-                             FontSize="11"
+                             FontSize="13"
                              TextWrapping="Wrap"
                              HorizontalAlignment="Center"
                              VerticalAlignment="Center"
@@ -1804,7 +1798,7 @@
                        FontWeight="SemiBold" />
             <TextBlock Text="Управление окном и его внешним видом"
                        Foreground="#9BA9BC"
-                       FontSize="12"
+                       FontSize="14"
                        Margin="0,3,0,0" />
 
             <Border Background="#FF2B2D31"
@@ -1831,7 +1825,7 @@
                                FontSize="13" />
                     <TextBlock Text="Оставлять Assistent видимым над открытыми окнами"
                                Foreground="#9BA9BC"
-                               FontSize="11"
+                               FontSize="13"
                                Margin="0,3,9,0" />
                   </StackPanel>
                   <CheckBox x:Name="TopmostCheckBox"
@@ -1857,7 +1851,7 @@
                                FontSize="13" />
                     <TextBlock Text="Настройте, насколько заметным будет окно"
                                Foreground="#9BA9BC"
-                               FontSize="11"
+                               FontSize="13"
                                Margin="0,3,9,0" />
                   </StackPanel>
                   <StackPanel Grid.Column="1"
@@ -1873,7 +1867,7 @@
                     <TextBlock x:Name="OpacityValueText"
                                Text="94%"
                                Foreground="#DDE5EF"
-                               FontSize="11"
+                               FontSize="13"
                                Width="38"
                                TextAlignment="Right"
                                VerticalAlignment="Center"
@@ -1895,7 +1889,7 @@
                            FontSize="13"
                            FontWeight="SemiBold"
                            Margin="0,0,0,9" />
-                <TextBlock Foreground="#B8C3D1" FontSize="11" LineHeight="18">
+                <TextBlock Foreground="#B8C3D1" FontSize="13" LineHeight="18">
                   <Run Text="Ctrl+Alt+T" Foreground="#F3F6FB" />
                   <Run Text="  Поверх других окон&#x0a;" />
                   <Run Text="Ctrl+Alt+Q" Foreground="#F3F6FB" />
@@ -1903,7 +1897,7 @@
                 </TextBlock>
                 <TextBlock x:Name="HotkeyStatusText"
                            Foreground="#D8A77E"
-                           FontSize="10"
+                           FontSize="12"
                            TextWrapping="Wrap"
                            Margin="0,6,0,0"
                            Visibility="Collapsed" />
@@ -1923,7 +1917,7 @@
                            FontWeight="SemiBold" />
                 <TextBlock Text="Экспортируйте документы и статьи или добавьте их из JSON. Импорт создаёт новые записи и сохраняет существующие."
                            Foreground="#9BA9BC"
-                           FontSize="11"
+                           FontSize="13"
                            TextWrapping="Wrap"
                            Margin="0,4,0,9" />
                 <StackPanel Orientation="Horizontal">

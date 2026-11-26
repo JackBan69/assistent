@@ -2114,7 +2114,14 @@ public partial class MainWindow : Window
         var selectedTypes = ArticleTypeCatalog.GetOrderedTypes(GetSelectedArticleType());
         ArticleTypeSummaryText.Text = selectedTypes.Length == 0
             ? "Не указан"
-            : string.Join(", ", selectedTypes);
+            : string.Empty;
+        ArticleTypeSummaryText.Visibility = selectedTypes.Length == 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        ArticleTypeSummaryBadges.ItemsSource = selectedTypes;
+        ArticleTypeSummaryBadges.Visibility = selectedTypes.Length == 0
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         ArticleTypeSummaryText.ToolTip = selectedNames.Length == 0
             ? null
             : string.Join(", ", selectedNames);

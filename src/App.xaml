@@ -98,7 +98,7 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Padding" Value="9,6" />
       <Setter Property="Margin" Value="0,0,7,0" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="14" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Template">
         <Setter.Value>
@@ -136,7 +136,7 @@
       <Setter Property="BorderBrush" Value="#FF4A4D55" />
       <Setter Property="Foreground" Value="#F3F6FB" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontSize" Value="13" />
       <Setter Property="Padding" Value="9,6" />
       <Setter Property="Margin" Value="0,0,6,0" />
     </Style>
@@ -158,7 +158,7 @@
       <Setter Property="Padding" Value="7,6" />
       <Setter Property="CaretBrush" Value="#F2F3F5" />
       <Setter Property="SelectionBrush" Value="#667895E8" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="14" />
     </Style>
 
     <Style x:Key="EditorComboBoxStyle" TargetType="ComboBox">
@@ -277,9 +277,39 @@
       </Setter>
     </Style>
 
+    <DataTemplate x:Key="ArticleTypeBadgeTemplate">
+      <Border x:Name="BadgeBorder"
+              Background="#FF5368D9"
+              BorderBrush="#FF5368D9"
+              BorderThickness="1"
+              CornerRadius="5"
+              Padding="4,1"
+              Margin="0,0,3,0">
+        <TextBlock x:Name="BadgeText"
+                   Text="{Binding}"
+                   Foreground="#FFFFFFFF"
+                   FontSize="12"
+                   FontWeight="SemiBold" />
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding}" Value="Ф">
+          <Setter TargetName="BadgeBorder" Property="Background" Value="#FF8056AD" />
+          <Setter TargetName="BadgeBorder" Property="BorderBrush" Value="#FF8056AD" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding}" Value="ФИН">
+          <Setter TargetName="BadgeBorder" Property="Background" Value="#FF31754F" />
+          <Setter TargetName="BadgeBorder" Property="BorderBrush" Value="#FF31754F" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding}" Value="В">
+          <Setter TargetName="BadgeBorder" Property="Background" Value="#FFAA6A35" />
+          <Setter TargetName="BadgeBorder" Property="BorderBrush" Value="#FFAA6A35" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
     <Style x:Key="ArticleTypeCheckBoxStyle" TargetType="CheckBox">
       <Setter Property="Foreground" Value="#DBDEE1" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="14" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Template">
         <Setter.Value>
