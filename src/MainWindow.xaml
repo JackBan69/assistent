@@ -185,7 +185,7 @@
         </Grid>
       </Border>
 
-      <Grid x:Name="WorkspaceView" Grid.Row="1" Margin="0,0,0,7" Background="#FF313338">
+      <Grid x:Name="WorkspaceView" Grid.Row="1" Margin="0" Background="#FF313338">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
