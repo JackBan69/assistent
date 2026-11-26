@@ -1937,8 +1937,6 @@
 
                 <Border Height="1" Background="#33445568" Margin="0,0,0,10" />
 
-                <Border Height="1" Background="#33445568" Margin="0,0,0,10" />
-
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
