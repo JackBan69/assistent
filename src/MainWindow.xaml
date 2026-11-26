@@ -749,17 +749,15 @@
                         <TextBlock.ToolTip>
                           <ToolTip Placement="Mouse"
                                    MaxWidth="420"
-                                   Background="#293442"
-                                   Foreground="#F3F6FB"
-                                   BorderBrush="#667E91A8"
                                    DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                             <StackPanel MaxWidth="400">
                               <TextBlock Text="Сведения"
-                                         Foreground="#AEBBCD"
-                                         FontSize="12"
+                                         Foreground="#B8C3D1"
+                                         FontSize="13"
                                          FontWeight="SemiBold"
                                          Margin="0,0,0,4" />
                               <TextBlock Text="{Binding Body}"
+                                         FontSize="13"
                                          TextWrapping="Wrap"
                                          MaxWidth="400" />
                             </StackPanel>
