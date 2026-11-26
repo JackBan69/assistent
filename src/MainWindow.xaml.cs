@@ -17,7 +17,7 @@ namespace Assistent;
 
 public partial class MainWindow : Window
 {
-    private const double CompactDocumentItemMaxWidth = 32;
+    private const double CompactDocumentItemMaxWidth = 36;
     private const double FullDocumentSectionMaxWidth = 200;
     private readonly ContentRepository _repository;
     private readonly GlobalHotkeyManager _globalHotkeyManager = new();
@@ -1296,6 +1296,9 @@ public partial class MainWindow : Window
         DocumentNameModeButton.HorizontalAlignment = _showFullDocumentNames
             ? HorizontalAlignment.Right
             : HorizontalAlignment.Left;
+        DocumentNameModeButton.Tag = _showFullDocumentNames ? null : "Circle";
+        DocumentNameModeButton.Width = _showFullDocumentNames ? 32 : 36;
+        DocumentNameModeButton.Height = _showFullDocumentNames ? 32 : 36;
         if (_showFullDocumentNames)
         {
             DocumentList.ItemTemplate = (DataTemplate)DocumentList.Resources["FullDocumentTemplate"];
@@ -1317,12 +1320,15 @@ public partial class MainWindow : Window
             _showFullDocumentNames ? FullDocumentSectionMaxWidth : CompactDocumentItemMaxWidth + 24);
         AddDocumentButton.HorizontalAlignment = _showFullDocumentNames
             ? HorizontalAlignment.Stretch
-            : HorizontalAlignment.Center;
+            : HorizontalAlignment.Left;
         AddDocumentButton.Margin = _showFullDocumentNames
             ? new Thickness(10, 0, 10, 10)
-            : new Thickness(7, 0, 7, 10);
+            : new Thickness(10, 0, 7, 10);
+        AddDocumentButton.Tag = _showFullDocumentNames ? null : "Circle";
         AddDocumentButton.Content = _showFullDocumentNames ? "＋  Документ" : "＋";
-        AddDocumentButton.Width = _showFullDocumentNames ? double.NaN : 32;
+        AddDocumentButton.Width = _showFullDocumentNames ? double.NaN : 36;
+        AddDocumentButton.Height = _showFullDocumentNames ? 32 : 36;
+        AddDocumentButton.Padding = _showFullDocumentNames ? new Thickness(10, 6, 10, 6) : new Thickness(0);
 
         DocumentNameModeButton.ToolTip = _showFullDocumentNames
             ? "Полная форма. Нажмите, чтобы показать краткие названия"

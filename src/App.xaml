@@ -113,6 +113,12 @@
                                 Margin="{TemplateBinding Padding}" />
             </Border>
             <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=Tag}"
+                           Value="Circle">
+                <Setter TargetName="ButtonBorder" Property="CornerRadius" Value="18" />
+                <Setter TargetName="ButtonBorder" Property="Width" Value="36" />
+                <Setter TargetName="ButtonBorder" Property="Height" Value="36" />
+              </DataTrigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="ButtonBorder" Property="Background" Value="#FF3F4147" />
                 <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FF4A4D55" />

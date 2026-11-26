@@ -386,10 +386,10 @@
                                  AutomationProperties.Name="{Binding Name}"
                                  Foreground="#E7EDF6"
                                  FontSize="14"
-                                 Width="18"
-                                 HorizontalAlignment="Stretch"
-                                 TextAlignment="Left"
-                                 Margin="6,0,6,0"
+                                 Width="32"
+                                 HorizontalAlignment="Center"
+                                 TextAlignment="Center"
+                                 Margin="0"
                                  TextTrimming="CharacterEllipsis"
                                  TextWrapping="NoWrap" />
                     </DataTemplate>
@@ -418,6 +418,7 @@
                               Value="{Binding Path=Tag, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}" />
                       <Setter Property="Margin" Value="1,2" />
                       <Setter Property="Background" Value="Transparent" />
+                      <Setter Property="BorderBrush" Value="Transparent" />
                       <Setter Property="Foreground" Value="#E7EDF6" />
                       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                       <Setter Property="Template">
@@ -425,15 +426,23 @@
                           <ControlTemplate TargetType="ListBoxItem">
                             <Border x:Name="DocumentItemBorder"
                                     Background="{TemplateBinding Background}"
-                                    BorderBrush="Transparent"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="1"
                                     CornerRadius="7"
                                     Padding="0,6">
                               <ContentPresenter VerticalAlignment="Center" />
                             </Border>
                             <ControlTemplate.Triggers>
+                              <DataTrigger Binding="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=Tag}"
+                                           Value="Circle">
+                                <Setter TargetName="DocumentItemBorder" Property="CornerRadius" Value="18" />
+                                <Setter TargetName="DocumentItemBorder" Property="Width" Value="36" />
+                                <Setter TargetName="DocumentItemBorder" Property="Height" Value="36" />
+                                <Setter TargetName="DocumentItemBorder" Property="Padding" Value="0" />
+                              </DataTrigger>
                               <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="DocumentItemBorder" Property="Background" Value="#FF383A40" />
+                                <Setter TargetName="DocumentItemBorder" Property="Background" Value="#FF454850" />
+                                <Setter TargetName="DocumentItemBorder" Property="BorderBrush" Value="#FF5865F2" />
                               </Trigger>
                               <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="DocumentItemBorder" Property="Background" Value="#3B4272" />
@@ -450,7 +459,14 @@
                     <Style x:Key="CompactDocumentItemContainerStyle"
                            TargetType="ListBoxItem"
                            BasedOn="{StaticResource DocumentItemContainerBaseStyle}">
-                      <Setter Property="HorizontalAlignment" Value="Center" />
+                      <Setter Property="Tag" Value="Circle" />
+                      <Setter Property="Width" Value="36" />
+                      <Setter Property="Height" Value="36" />
+                      <Setter Property="Background" Value="#FF383A40" />
+                      <Setter Property="BorderBrush" Value="#FF4A4D55" />
+                      <Setter Property="HorizontalAlignment" Value="Left" />
+                      <Setter Property="HorizontalContentAlignment" Value="Center" />
+                      <Setter Property="VerticalContentAlignment" Value="Center" />
                     </Style>
                     <Style x:Key="FullDocumentItemContainerStyle"
                            TargetType="ListBoxItem"
