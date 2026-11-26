@@ -738,7 +738,7 @@
                           </ItemsControl.Style>
                       </ItemsControl>
                       <TextBlock Grid.Column="2"
-                                 Text="{Binding ArticleShortTitle}"
+                                 Text="{Binding TreeDisplayTitle}"
                                  Foreground="#D3DCE8"
                                  FontSize="12"
                                  Margin="3,0,8,0"

@@ -259,6 +259,7 @@ public sealed class ArticleNode : INotifyPropertyChanged
             if (SetField(ref _body, value))
             {
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SearchLine)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TreeDisplayTitle)));
             }
         }
     }
@@ -307,9 +308,14 @@ public sealed class ArticleNode : INotifyPropertyChanged
             if (SetField(ref _articleShortTitle, value))
             {
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SearchLine)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TreeDisplayTitle)));
             }
         }
     }
+
+    public string TreeDisplayTitle => string.IsNullOrWhiteSpace(ArticleShortTitle)
+        ? Body
+        : ArticleShortTitle;
 
     public string SearchLine => $"{ArticleNumber} {ArticleShortTitle} {Body}".Trim();
 
