@@ -239,6 +239,7 @@ public partial class MainWindow : Window
         var showSettings = SettingsPanel.Visibility != Visibility.Visible;
         SettingsPanel.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
         WorkspaceView.Visibility = showSettings ? Visibility.Collapsed : Visibility.Visible;
+        EditModeToggleButton.Visibility = showSettings ? Visibility.Collapsed : Visibility.Visible;
         SettingsToggleButton.ToolTip = showSettings ? "Закрыть настройки" : "Настройки";
     }
 
