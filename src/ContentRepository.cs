@@ -158,7 +158,7 @@ public sealed partial class ContentRepository
         {
             command.CommandText = """
                 SELECT AlwaysOnTop, Opacity, EditMode, WindowWidth, WindowHeight,
-                       WindowLeft, WindowTop
+                       WindowLeft, WindowTop, TopmostHotkey, MinimizeRestoreHotkey
                 FROM AppSettings
                 WHERE Id = 1;
                 """;
@@ -172,7 +172,9 @@ public sealed partial class ContentRepository
                     WindowWidth: NormalizeWindowDimension(reader.GetDouble(3), 520, AppSettings.Default.WindowWidth),
                     WindowHeight: NormalizeWindowDimension(reader.GetDouble(4), 340, AppSettings.Default.WindowHeight),
                     WindowLeft: ReadWindowCoordinate(reader, 5),
-                    WindowTop: ReadWindowCoordinate(reader, 6));
+                    WindowTop: ReadWindowCoordinate(reader, 6),
+                    TopmostHotkey: reader.GetString(7),
+                    MinimizeRestoreHotkey: reader.GetString(8));
             }
         }
 
@@ -350,9 +352,11 @@ public sealed partial class ContentRepository
         using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO AppSettings (
-                Id, AlwaysOnTop, Opacity, EditMode, WindowWidth, WindowHeight, WindowLeft, WindowTop)
+                Id, AlwaysOnTop, Opacity, EditMode, WindowWidth, WindowHeight, WindowLeft, WindowTop,
+                TopmostHotkey, MinimizeRestoreHotkey)
             VALUES (
-                1, $alwaysOnTop, $opacity, $editMode, $windowWidth, $windowHeight, $windowLeft, $windowTop)
+                1, $alwaysOnTop, $opacity, $editMode, $windowWidth, $windowHeight, $windowLeft, $windowTop,
+                $topmostHotkey, $minimizeRestoreHotkey)
             ON CONFLICT(Id) DO UPDATE SET
                 AlwaysOnTop = excluded.AlwaysOnTop,
                 Opacity = excluded.Opacity,
@@ -360,7 +364,9 @@ public sealed partial class ContentRepository
                 WindowWidth = excluded.WindowWidth,
                 WindowHeight = excluded.WindowHeight,
                 WindowLeft = excluded.WindowLeft,
-                WindowTop = excluded.WindowTop;
+                WindowTop = excluded.WindowTop,
+                TopmostHotkey = excluded.TopmostHotkey,
+                MinimizeRestoreHotkey = excluded.MinimizeRestoreHotkey;
             """;
         command.Parameters.AddWithValue("$alwaysOnTop", settings.AlwaysOnTop ? 1 : 0);
         command.Parameters.AddWithValue("$opacity", Math.Clamp(settings.Opacity, 0.5, 1.0));
@@ -373,6 +379,8 @@ public sealed partial class ContentRepository
         command.Parameters.AddWithValue("$windowTop", settings.WindowTop is double top && double.IsFinite(top)
             ? (object)top
             : DBNull.Value);
+        command.Parameters.AddWithValue("$topmostHotkey", settings.TopmostHotkey);
+        command.Parameters.AddWithValue("$minimizeRestoreHotkey", settings.MinimizeRestoreHotkey);
         command.ExecuteNonQuery();
     }
 

@@ -181,7 +181,7 @@
                   Padding="0"
                   Margin="0"
                   FontSize="12"
-                  ToolTip="Закрыть (Ctrl+Alt+Q)"
+                  ToolTip="Закрыть"
                   Click="CloseButton_Click" />
         </Grid>
       </Border>
@@ -1934,7 +1934,6 @@
                   <CheckBox x:Name="TopmostCheckBox"
                             Grid.Column="1"
                             VerticalAlignment="Center"
-                            ToolTip="Горячая клавиша: Ctrl+Alt+T"
                             Checked="WindowSetting_Changed"
                             Unchecked="WindowSetting_Changed" />
                 </Grid>
@@ -1990,12 +1989,51 @@
                            FontSize="13"
                            FontWeight="SemiBold"
                            Margin="0,0,0,9" />
-                <TextBlock Foreground="#B8C3D1" FontSize="13" LineHeight="18">
-                  <Run Text="Ctrl+Alt+T" Foreground="#F3F6FB" />
-                  <Run Text="  Поверх других окон&#x0a;" />
-                  <Run Text="Ctrl+Alt+Q" Foreground="#F3F6FB" />
-                  <Run Text="  Закрыть приложение" />
-                </TextBlock>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="180" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="8" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Grid.Row="0"
+                             Text="Переключить «поверх окон»"
+                             Foreground="#B8C3D1"
+                             FontSize="13"
+                             LineHeight="18"
+                             Margin="0,0,12,0"
+                             VerticalAlignment="Center" />
+                  <Button x:Name="TopmostHotkeyButton"
+                          Grid.Row="0"
+                          Grid.Column="1"
+                          Content="Ctrl+Alt+T"
+                          Style="{StaticResource WorkspaceActionButtonStyle}"
+                          Width="180"
+                          HorizontalAlignment="Right"
+                          Margin="0"
+                          AutomationProperties.Name="Назначить сочетание для режима поверх окон"
+                          Click="HotkeyCaptureButton_Click" />
+                  <TextBlock Grid.Row="2"
+                             Text="Свернуть или восстановить окно на панели задач"
+                             Foreground="#B8C3D1"
+                             FontSize="13"
+                             LineHeight="18"
+                             Margin="0,0,12,0"
+                             VerticalAlignment="Center" />
+                  <Button x:Name="MinimizeRestoreHotkeyButton"
+                          Grid.Row="2"
+                          Grid.Column="1"
+                          Content="Ctrl+Alt+M"
+                          Style="{StaticResource WorkspaceActionButtonStyle}"
+                          Width="180"
+                          HorizontalAlignment="Right"
+                          Margin="0"
+                          AutomationProperties.Name="Назначить сочетание для сворачивания и восстановления окна"
+                          Click="HotkeyCaptureButton_Click" />
+                </Grid>
                 <TextBlock x:Name="HotkeyStatusText"
                            Foreground="#D8A77E"
                            FontSize="12"

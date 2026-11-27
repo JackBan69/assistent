@@ -50,6 +50,8 @@ public partial class MainWindow : Window
     private bool _showFullDocumentNames = true;
     private bool _isDetailsPanelVisible = true;
     private int? _pendingStars;
+    private WindowState _windowStateBeforeMinimize = WindowState.Normal;
+    private GlobalHotkeyAction? _hotkeyBeingCaptured;
 
     public MainWindow()
     {
@@ -118,7 +120,15 @@ public partial class MainWindow : Window
 
     private void Window_SourceInitialized(object? sender, EventArgs e)
     {
-        _globalHotkeyManager.Initialize(this);
+        _globalHotkeyManager.Initialize(
+            this,
+            _appSettings.TopmostHotkey,
+            _appSettings.MinimizeRestoreHotkey);
+        _appSettings = _appSettings with
+        {
+            TopmostHotkey = _globalHotkeyManager.GetShortcutStorageValue(GlobalHotkeyAction.Topmost),
+            MinimizeRestoreHotkey = _globalHotkeyManager.GetShortcutStorageValue(GlobalHotkeyAction.MinimizeRestore)
+        };
         UpdateSettingsControls();
         UpdateHotkeyStatus();
     }
@@ -148,14 +158,84 @@ public partial class MainWindow : Window
             case GlobalHotkeyAction.Topmost:
                 SetTopmost(!Topmost);
                 break;
-            case GlobalHotkeyAction.Close:
-                Close();
+            case GlobalHotkeyAction.MinimizeRestore:
+                ToggleMinimizeRestore();
                 break;
         }
     }
 
+    private void HotkeyCaptureButton_Click(object sender, RoutedEventArgs e)
+    {
+        var action = sender == TopmostHotkeyButton
+            ? GlobalHotkeyAction.Topmost
+            : GlobalHotkeyAction.MinimizeRestore;
+        _hotkeyBeingCaptured = action;
+        _globalHotkeyManager.BeginCapture();
+        UpdateHotkeyButtons();
+        HotkeyStatusText.Text = "Нажмите сочетание клавиш. Esc отменяет назначение.";
+        HotkeyStatusText.Visibility = Visibility.Visible;
+        Focus();
+    }
+
+    private void CancelHotkeyCapture()
+    {
+        if (_hotkeyBeingCaptured is null)
+        {
+            return;
+        }
+
+        _hotkeyBeingCaptured = null;
+        _globalHotkeyManager.EndCapture();
+        UpdateHotkeyButtons();
+        UpdateHotkeyStatus();
+    }
+
+    private void CaptureHotkey(GlobalHotkeyAction action, System.Windows.Input.KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            CancelHotkeyCapture();
+            e.Handled = true;
+            return;
+        }
+
+        if (HotkeyShortcut.IsModifierKey(key))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (!HotkeyShortcut.TryCreate(Keyboard.Modifiers, key, out var shortcut))
+        {
+            HotkeyStatusText.Text = "Добавьте к клавише Ctrl, Alt, Shift или Win.";
+            HotkeyStatusText.Visibility = Visibility.Visible;
+            e.Handled = true;
+            return;
+        }
+
+        if (!_globalHotkeyManager.TrySetHotkey(action, shortcut, out var errorMessage))
+        {
+            HotkeyStatusText.Text = errorMessage;
+            HotkeyStatusText.Visibility = Visibility.Visible;
+            e.Handled = true;
+            return;
+        }
+
+        _hotkeyBeingCaptured = null;
+        _appSettings = action == GlobalHotkeyAction.Topmost
+            ? _appSettings with { TopmostHotkey = shortcut.ToStorageString() }
+            : _appSettings with { MinimizeRestoreHotkey = shortcut.ToStorageString() };
+        _globalHotkeyManager.EndCapture();
+        UpdateHotkeyButtons();
+        UpdateHotkeyStatus();
+        SaveAppSettings();
+        e.Handled = true;
+    }
+
     private void SettingsToggleButton_Click(object sender, RoutedEventArgs e)
     {
+        CancelHotkeyCapture();
         var showSettings = SettingsPanel.Visibility != Visibility.Visible;
         SettingsPanel.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
         WorkspaceView.Visibility = showSettings ? Visibility.Collapsed : Visibility.Visible;
@@ -706,7 +786,9 @@ public partial class MainWindow : Window
             WindowWidth: GetWindowWidthForSettings(),
             WindowHeight: GetWindowHeightForSettings(),
             WindowLeft: GetWindowLeftForSettings(),
-            WindowTop: GetWindowTopForSettings());
+            WindowTop: GetWindowTopForSettings(),
+            TopmostHotkey: _appSettings.TopmostHotkey,
+            MinimizeRestoreHotkey: _appSettings.MinimizeRestoreHotkey);
 
         try
         {
@@ -951,6 +1033,11 @@ public partial class MainWindow : Window
 
     private void WindowSizeToggleButton_Click(object sender, RoutedEventArgs e)
     {
+        ToggleWindowSize();
+    }
+
+    private void ToggleWindowSize()
+    {
         WindowState = WindowState == WindowState.Maximized
             ? WindowState.Normal
             : WindowState.Maximized;
@@ -958,6 +1045,11 @@ public partial class MainWindow : Window
 
     private void Window_StateChanged(object? sender, EventArgs e)
     {
+        if (WindowState != WindowState.Minimized)
+        {
+            _windowStateBeforeMinimize = WindowState;
+        }
+
         var isMaximized = WindowState == WindowState.Maximized;
         var icon = isMaximized ? "\uE923" : "\uE922";
         var description = isMaximized ? "Восстановить размер окна" : "Развернуть окно";
@@ -974,6 +1066,12 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (_hotkeyBeingCaptured is GlobalHotkeyAction action)
+        {
+            CaptureHotkey(action, e);
+            return;
+        }
+
         if (e.Key == System.Windows.Input.Key.Escape && SettingsPanel.Visibility == Visibility.Visible)
         {
             SettingsToggleButton_Click(SettingsToggleButton, new RoutedEventArgs());
@@ -2431,11 +2529,42 @@ public partial class MainWindow : Window
 
     private void UpdateHotkeyStatus()
     {
-        var unavailableHotkeys = _globalHotkeyManager.UnavailableHotkeys;
-        if (unavailableHotkeys.Count > 0)
+        var statusMessages = _globalHotkeyManager.StatusMessages;
+        if (statusMessages.Count > 0)
         {
-            HotkeyStatusText.Text = $"Недоступны сочетания: {string.Join(", ", unavailableHotkeys)}";
+            HotkeyStatusText.Text = string.Join(" ", statusMessages);
             HotkeyStatusText.Visibility = Visibility.Visible;
         }
+        else if (_hotkeyBeingCaptured is null)
+        {
+            HotkeyStatusText.Visibility = Visibility.Collapsed;
+        }
+
+        UpdateHotkeyButtons();
+    }
+
+    private void UpdateHotkeyButtons()
+    {
+        TopmostHotkeyButton.Content = _hotkeyBeingCaptured == GlobalHotkeyAction.Topmost
+            ? "Нажмите клавиши…"
+            : _globalHotkeyManager.GetShortcutDisplay(GlobalHotkeyAction.Topmost);
+        MinimizeRestoreHotkeyButton.Content = _hotkeyBeingCaptured == GlobalHotkeyAction.MinimizeRestore
+            ? "Нажмите клавиши…"
+            : _globalHotkeyManager.GetShortcutDisplay(GlobalHotkeyAction.MinimizeRestore);
+    }
+
+    private void ToggleMinimizeRestore()
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = _windowStateBeforeMinimize == WindowState.Minimized
+                ? WindowState.Normal
+                : _windowStateBeforeMinimize;
+            Activate();
+            return;
+        }
+
+        _windowStateBeforeMinimize = WindowState;
+        WindowState = WindowState.Minimized;
     }
 }

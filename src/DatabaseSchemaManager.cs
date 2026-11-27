@@ -88,7 +88,9 @@ internal sealed class DatabaseSchemaManager
                 WindowWidth REAL NOT NULL DEFAULT 1160,
                 WindowHeight REAL NOT NULL DEFAULT 520,
                 WindowLeft REAL NULL,
-                WindowTop REAL NULL
+                WindowTop REAL NULL,
+                TopmostHotkey TEXT NOT NULL DEFAULT 'Ctrl+Alt+T',
+                MinimizeRestoreHotkey TEXT NOT NULL DEFAULT 'Ctrl+Alt+M'
             );
             """;
         command.ExecuteNonQuery();
@@ -206,6 +208,8 @@ internal sealed class DatabaseSchemaManager
         EnsureAppSettingsColumn(connection, "WindowHeight", "REAL NOT NULL DEFAULT 520");
         EnsureAppSettingsColumn(connection, "WindowLeft", "REAL NULL");
         EnsureAppSettingsColumn(connection, "WindowTop", "REAL NULL");
+        EnsureAppSettingsColumn(connection, "TopmostHotkey", "TEXT NOT NULL DEFAULT 'Ctrl+Alt+T'");
+        EnsureAppSettingsColumn(connection, "MinimizeRestoreHotkey", "TEXT NOT NULL DEFAULT 'Ctrl+Alt+M'");
         if (EnsureArticleColumn(connection, "SortOrder", "INTEGER NOT NULL DEFAULT 0"))
         {
             using var migrateOrder = connection.CreateCommand();

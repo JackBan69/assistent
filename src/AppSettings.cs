@@ -7,7 +7,9 @@ public sealed record AppSettings(
     double WindowWidth,
     double WindowHeight,
     double? WindowLeft,
-    double? WindowTop)
+    double? WindowTop,
+    string TopmostHotkey,
+    string MinimizeRestoreHotkey)
 {
     public static AppSettings Default { get; } = new(
         AlwaysOnTop: true,
@@ -16,5 +18,7 @@ public sealed record AppSettings(
         WindowWidth: 1160,
         WindowHeight: 520,
         WindowLeft: null,
-        WindowTop: null);
+        WindowTop: null,
+        TopmostHotkey: "Ctrl+Alt+T",
+        MinimizeRestoreHotkey: "Ctrl+Alt+M");
 }
