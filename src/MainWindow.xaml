@@ -1099,17 +1099,21 @@
                           CornerRadius="8"
                           Padding="9"
                           Visibility="Collapsed">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid VerticalAlignment="Center">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
                       <Path Style="{StaticResource ViewDocumentTitleIconStyle}" />
                       <TextBlock x:Name="ViewTitleText"
+                                 Grid.Column="1"
                                  Text="Выберите запись"
                                  Foreground="#F3F6FB"
                                  FontSize="17"
                                  FontWeight="SemiBold"
-                                 TextWrapping="NoWrap"
-                                 TextTrimming="CharacterEllipsis"
+                                 TextWrapping="Wrap"
                                  VerticalAlignment="Center" />
-                    </StackPanel>
+                    </Grid>
                   </Border>
                   <Border x:Name="ViewMetadataPanel"
                           Background="#FF232428"
