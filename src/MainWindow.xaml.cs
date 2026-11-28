@@ -3,12 +3,14 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Navigation;
 using System.Windows.Media;
 using Microsoft.Win32;
@@ -17,6 +19,8 @@ namespace Assistent;
 
 public partial class MainWindow : Window
 {
+    private const int ShowWindowNormal = 1;
+    private const int ShowWindowMaximized = 3;
     private const double CompactDocumentItemMaxWidth = 36;
     private const double FullDocumentSectionMaxWidth = 200;
     private readonly ContentRepository _repository;
@@ -2558,14 +2562,84 @@ public partial class MainWindow : Window
     {
         if (WindowState == WindowState.Minimized)
         {
-            WindowState = _windowStateBeforeMinimize == WindowState.Minimized
-                ? WindowState.Normal
-                : _windowStateBeforeMinimize;
-            Activate();
+            ActivateWindow();
+            return;
+        }
+
+        if (!IsActive)
+        {
+            ActivateWindow();
             return;
         }
 
         _windowStateBeforeMinimize = WindowState;
         WindowState = WindowState.Minimized;
     }
+
+    private void ActivateWindow()
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = _windowStateBeforeMinimize == WindowState.Minimized
+                ? WindowState.Normal
+                : _windowStateBeforeMinimize;
+        }
+
+        var windowHandle = new WindowInteropHelper(this).Handle;
+        if (windowHandle == IntPtr.Zero)
+        {
+            Activate();
+            return;
+        }
+
+        var foregroundHandle = GetForegroundWindow();
+        var foregroundThreadId = foregroundHandle == IntPtr.Zero
+            ? 0
+            : GetWindowThreadProcessId(foregroundHandle, IntPtr.Zero);
+        var currentThreadId = GetCurrentThreadId();
+        var attachedToForegroundThread = foregroundThreadId != 0 &&
+                                         foregroundThreadId != currentThreadId &&
+                                         AttachThreadInput(currentThreadId, foregroundThreadId, true);
+
+        try
+        {
+            ShowWindow(windowHandle, WindowState == WindowState.Maximized
+                ? ShowWindowMaximized
+                : ShowWindowNormal);
+            BringWindowToTop(windowHandle);
+            SetForegroundWindow(windowHandle);
+        }
+        finally
+        {
+            if (attachedToForegroundThread)
+            {
+                AttachThreadInput(currentThreadId, foregroundThreadId, false);
+            }
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr windowHandle, IntPtr processId);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AttachThreadInput(uint attachThreadId, uint attachToThreadId, bool attach);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr windowHandle, int command);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool BringWindowToTop(IntPtr windowHandle);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr windowHandle);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
 }

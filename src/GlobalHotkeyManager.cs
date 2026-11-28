@@ -319,9 +319,18 @@ internal sealed class GlobalHotkeyManager : IDisposable
                     return CallNextHookEx(_keyboardHook, code, wParam, lParam);
                 }
 
-                _windowSource.Dispatcher.BeginInvoke(
-                    DispatcherPriority.Normal,
-                    new Action(() => HotkeyPressed?.Invoke(action)));
+                var dispatcher = _windowSource.Dispatcher;
+                if (action == GlobalHotkeyAction.MinimizeRestore && dispatcher.CheckAccess())
+                {
+                    HotkeyPressed?.Invoke(action);
+                }
+                else
+                {
+                    dispatcher.BeginInvoke(
+                        DispatcherPriority.Normal,
+                        new Action(() => HotkeyPressed?.Invoke(action)));
+                }
+
                 _swallowedKeysUntilRelease.Add(keyEvent.VirtualKey);
                 return new IntPtr(1);
             }
